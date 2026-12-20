@@ -141,10 +141,11 @@
     if (iterations < 10000 || iterations > 5000000) return Promise.reject(new FileShapeError());
 
     var saltLength = input[10];
-    var ivLength = input[11 + saltLength];
-    if (saltLength < 8 || saltLength > 64 || ivLength < 8 || ivLength > 64) {
+    if (saltLength < 8 || saltLength > 64 || input.length <= 11 + saltLength) {
       return Promise.reject(new FileShapeError());
     }
+    var ivLength = input[11 + saltLength];
+    if (ivLength < 8 || ivLength > 64) return Promise.reject(new FileShapeError());
 
     var salt = input.slice(11, 11 + saltLength);
     var iv = input.slice(12 + saltLength, 12 + saltLength + ivLength);

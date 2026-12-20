@@ -38,3 +38,12 @@ test("a damaged header is rejected before key derivation", async () => {
     (error) => error.code === "bad-format"
   );
 });
+
+test("a missing IV-length byte is a bad format, not a wrong passphrase", async () => {
+  const file = await Crypto.encrypt({ html: "<p>Hi</p>" }, "a long passphrase 123");
+  const truncated = file.slice(0, 11 + file[10]);
+  await assert.rejects(
+    () => Crypto.decrypt(truncated, "a long passphrase 123"),
+    (error) => error.code === "bad-format"
+  );
+});

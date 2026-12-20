@@ -55,3 +55,29 @@ test("stats count words from the visible text", () => {
 test("title extraction decodes entities", () => {
   assert.equal(M.titleFromHtml("<html><head><title>A &amp; B</title></head></html>"), "A & B");
 });
+
+test("text entities survive a save/reload round trip exactly once", () => {
+  const first = M.sanitize('<p>A &amp; B &lt; C &gt; D "E"</p>');
+  assert.equal(first, '<p>A &amp; B &lt; C &gt; D &quot;E&quot;</p>');
+  assert.equal(M.sanitize(first), first);
+});
+
+test("script-looking text stays text", () => {
+  const clean = M.sanitize('<p>&lt;script&gt;evil()&lt;/script&gt;</p>');
+  assert.equal(clean, '<p>&lt;script&gt;evil()&lt;/script&gt;</p>');
+  assert.ok(!clean.includes("<script"));
+});
+
+test("an unclosed style tag does not discard the rest of the document", () => {
+  assert.equal(M.sanitize('<p>A</p><style>x{color:red}<p>B</p>'), '<p>A</p><p>B</p>');
+  const closed = M.sanitize('<p>A</p><style>x{color:red}</style><p>B</p>');
+  assert.equal(closed, '<p>A</p><p>B</p>');
+});
+
+test("a greater-than sign inside a quoted attribute is not a tag end", () => {
+  const clean = M.sanitize('<a href="https://example.com/?a>b">Link</a>');
+  assert.equal(
+    clean,
+    '<p><a href="https://example.com/?a&gt;b" rel="noopener noreferrer">Link</a></p>'
+  );
+});

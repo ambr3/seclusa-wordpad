@@ -14,10 +14,12 @@
   var Theme = window.WordTheme;
   var Editor = window.WordEditor;
 
-  var WELCOME = "";
+  var MAX_IMPORT_CHARS = 2000000;
+  var MAX_TITLE_CHARS = 120;
 
   var saveTimer = null;
   var toastTimer = null;
+  var storageWarned = false;
   var settings = null;
   var pendingFile = null;
   var confirmAction = null;
@@ -34,9 +36,20 @@
     toastTimer = window.setTimeout(function () { node.hidden = true; }, 2800);
   }
 
-  function saveState(pending) {
-    $("saveDot").classList.toggle("pending", !!pending);
-    $("saveState").textContent = pending ? "Saving…" : "Saved locally";
+  function saveState(pending, failed) {
+    $("saveDot").classList.toggle("pending", !!pending && !failed);
+    $("saveDot").classList.toggle("failed", !!failed);
+    $("saveState").textContent = failed ? "Not saved locally" : pending ? "Saving…" : "Saved locally";
+  }
+
+  function saveResult(ok) {
+    saveState(false, !ok);
+    if (!ok && !storageWarned) {
+      storageWarned = true;
+      toast("Could not save on this device — export a copy.");
+    } else if (ok) {
+      storageWarned = false;
+    }
   }
 
   function filename(title, extension) {
@@ -82,12 +95,12 @@
     saveState(true);
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(function () {
-      Store.setDocument({
+      var ok = Store.setDocument({
         title: documentTitle(),
         html: currentHtml(),
         updated: Date.now()
       });
-      saveState(false);
+      saveResult(ok);
     }, 450);
   }
 
@@ -161,17 +174,20 @@
     if (!object || typeof object !== "object" || object.app !== "seclusa-wordpad" || typeof object.html !== "string") {
       throw new Error("not-a-wordpad-file");
     }
-    $("docTitle").value = typeof object.title === "string" ? object.title : "Untitled document";
+    if (object.html.length > MAX_IMPORT_CHARS) throw new Error("import-too-large");
+    var title = typeof object.title === "string"
+      ? object.title.slice(0, MAX_TITLE_CHARS) : "Untitled document";
+    $("docTitle").value = title;
     Editor.reset(object.html);
     onEditorChange();
     saveState(true);
-    Store.setDocument({
+    var ok = Store.setDocument({
       title: documentTitle(),
       html: currentHtml(),
       updated: Date.now()
     });
-    saveState(false);
-    toast(label + " opened");
+    saveResult(ok);
+    toast(ok ? label + " opened" : label + " opened — but not saved locally");
   }
 
   function savePlain(format) {
@@ -264,6 +280,10 @@
 
   function handleFile(file) {
     if (!file) return;
+    if (file.size > MAX_IMPORT_CHARS) {
+      toast("That file is too large to open.");
+      return;
+    }
     var lower = file.name.toLowerCase();
 
     file.arrayBuffer().then(function (buffer) {
@@ -314,7 +334,7 @@
     $("colourSelect").value = settings.color;
     syncSwatches();
     $("docTitle").value = "Untitled document";
-    Editor.reset(WELCOME);
+    Editor.reset("");
     onEditorChange();
     toast("Local data cleared.");
   }
@@ -434,7 +454,7 @@
     $("docTitle").value = doc.title && doc.updated ? doc.title : "Untitled document";
 
     Editor.init($("editor"), onEditorChange);
-    Editor.reset(doc.html && doc.updated ? doc.html : WELCOME);
+    Editor.reset(doc.html && doc.updated ? doc.html : "");
     onEditorChange();
     saveState(false);
 
@@ -635,8 +655,8 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden" && saveTimer) {
         window.clearTimeout(saveTimer);
-        Store.setDocument({ title: documentTitle(), html: currentHtml(), updated: Date.now() });
-        saveState(false);
+        var ok = Store.setDocument({ title: documentTitle(), html: currentHtml(), updated: Date.now() });
+        saveResult(ok);
       }
     });
 

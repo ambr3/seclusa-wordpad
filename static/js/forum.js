@@ -23,6 +23,18 @@
     return Model.Colours[token] ? Model.Colours[token].hex : "#111827";
   }
 
+  function exportUrl(value) {
+    return String(value || "")
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .replace(/[[\]()\s]/g, function (ch) {
+        if (ch === "[") return "%5B";
+        if (ch === "]") return "%5D";
+        if (ch === "(") return "%28";
+        if (ch === ")") return "%29";
+        return "%20";
+      });
+  }
+
   function children(node) {
     return node && node.children ? node.children : [];
   }
@@ -73,7 +85,7 @@
       case "s": return "[s]" + inner + "[/s]";
       case "mark": return extended ? "[highlight]" + inner + "[/highlight]" : inner;
       case "code": return "[code]" + inner + "[/code]";
-      case "a": return "[url=" + node.attrs.href + "]" + inner + "[/url]";
+      case "a": return "[url=" + exportUrl(node.attrs.href) + "]" + inner + "[/url]";
       case "span":
         if (!extended) return inner;
         var out = inner;
@@ -138,7 +150,7 @@
         var tone = node.attrs["data-tone"] && TONE_HEX[node.attrs["data-tone"]];
         return tone ? '<mark style="background:' + tone + '">' + inner + "</mark>" : "<mark>" + inner + "</mark>";
       case "code": return codeSpan(inner);
-      case "a": return "[" + inner + "](" + node.attrs.href + ")";
+      case "a": return "[" + inner + "](" + exportUrl(node.attrs.href) + ")";
       case "span":
         var css = [];
         if (node.attrs["data-fg"]) css.push("color:" + colourHex(node.attrs["data-fg"]));

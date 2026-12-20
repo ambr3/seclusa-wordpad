@@ -15,6 +15,7 @@
   var index = -1;
   var inputTimer = null;
   var blockTags = { p: 1, h1: 1, h2: 1, h3: 1, blockquote: 1, li: 1 };
+  var MAX_PASTE_CHARS = 200000;
 
   function clean(html) {
     return Model.sanitize(html).replace(/\u200b/g, "");
@@ -124,7 +125,8 @@
       element.appendChild(marker);
       range.insertNode(element);
       var caret = document.createRange();
-      caret.setStart(marker, 1);
+      /* Type before the marker so the next character lands inside the wrapper. */
+      caret.setStart(marker, 0);
       caret.collapse(true);
       sel.removeAllRanges();
       sel.addRange(caret);
@@ -242,7 +244,7 @@
     editor.addEventListener("paste", function (event) {
       if (!event.clipboardData) return;
       event.preventDefault();
-      var text = event.clipboardData.getData("text/plain");
+      var text = event.clipboardData.getData("text/plain").slice(0, MAX_PASTE_CHARS);
       try {
         document.execCommand("insertText", false, text);
       } catch (err) {

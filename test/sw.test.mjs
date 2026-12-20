@@ -23,6 +23,19 @@ test("cross-origin requests are never intercepted", () => {
   assert.match(source, /url\.origin !== self\.location\.origin\) return/);
 });
 
+test("a successful navigation is not replaced by the offline page", () => {
+  assert.doesNotMatch(source, /if \(request\.mode === "navigate"\) \{\s*return cachedShell/);
+  assert.match(source, /\.catch\(async \(\) => \{\s*if \(request\.mode === "navigate"\) return cachedShell/);
+});
+
+test("version is identical in the service worker, manifest and footer", () => {
+  const version = /const VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/.exec(source)[1];
+  const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  assert.equal(manifest.version, version);
+  assert.ok(html.includes("v" + version));
+});
+
 test("every required shell file exists on disk", () => {
   for (const file of [
     "index.html",

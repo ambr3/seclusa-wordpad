@@ -33,8 +33,10 @@ visual system with System / Light / Dark control.
 - **Open** — re-imports every format above, including encrypted files. Imported
   HTML is allow-listed before it reaches the editor; unsafe links are removed.
 - **Single scratchpad** — one document, debounced autosave, local storage with
-  an in-memory fallback when storage is blocked. “Clear all local data”
-  removes only this app's keys.
+  an in-memory fallback when storage is blocked. Failed writes are shown in the
+  status area instead of being reported as saved. Oversized imports and pastes
+  are rejected before they reach the document. “Clear all local data” removes
+  only this app's keys.
 - **Installable** — the Install button appears when the browser offers the
   install prompt. The app also works offline from the home screen.
 
@@ -97,7 +99,18 @@ python3 tools/make_icons.py
   goes through `static/js/model.js`, which drops script/style/event handlers and
   only emits an allow-listed set of tags and data attributes.
 - There is no header file in this folder. If hosting headers are wanted later,
-  that is a publishing decision, not part of the app source.
+  that is a publishing decision, not part of the app source. GitHub Pages does
+  not support custom headers; where the host does, use:
+
+  ```
+  /*
+    Content-Security-Policy: default-src 'self' blob:; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+    X-Content-Type-Options: nosniff
+    X-Frame-Options: DENY
+    Referrer-Policy: no-referrer
+    Cross-Origin-Opener-Policy: same-origin
+    Cross-Origin-Resource-Policy: same-origin
+  ```
 
 ## Version bumps
 

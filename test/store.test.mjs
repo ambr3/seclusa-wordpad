@@ -53,6 +53,18 @@ test("blocked storage still works in memory for the session", () => {
   assert.equal(store.getDocument().title, "In memory");
 });
 
+test("a write failure is reported so the UI can warn", () => {
+  let probe = true;
+  const flaky = {
+    getItem() { return null; },
+    setItem() { if (probe) { probe = false; return; } throw new Error("quota"); },
+    removeItem() { /* nothing */ }
+  };
+  const store = load(flaky, WordModel);
+  assert.equal(store.isPersistent(), true);
+  assert.equal(store.setDocument({ title: "Notes", html: "<p>Hi</p>" }), false);
+});
+
 test("clear all removes only this app's keys", () => {
   const local = storage({
     "swp.doc": "{}",

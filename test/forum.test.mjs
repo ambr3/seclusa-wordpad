@@ -45,6 +45,13 @@ test("standalone HTML escapes the document title", () => {
   assert.ok(out.includes("<p>Hi</p>"));
 });
 
+test("link destinations cannot break BBCode or Markdown syntax", () => {
+  const doc = '<p><a href="https://example.com/?a]b)c d">Link</a></p>';
+  const url = "https://example.com/?a%5Db%29c%20d";
+  assert.equal(Forum.render(doc, "bbcode"), "[url=" + url + "]Link[/url]");
+  assert.equal(Forum.render(doc, "markdown"), "[Link](" + url + ")");
+});
+
 test("extension mapping is stable", () => {
   assert.equal(Forum.extension("bbcode"), "txt");
   assert.equal(Forum.extension("markdown"), "md");

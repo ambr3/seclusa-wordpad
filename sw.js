@@ -5,7 +5,7 @@
  * this app because the Cache API is origin-wide: a shared prefix would let one
  * app delete another app's shell on activate.
  */
-const VERSION = "0.1.1";
+const VERSION = "0.1.3";
 const CACHE_PREFIX = "seclusa-wordpad-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -103,10 +103,6 @@ self.addEventListener("fetch", (event) => {
           event.waitUntil(
             caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {})
           );
-          return response;
-        }
-        if (request.mode === "navigate") {
-          return cachedShell(request).then((hit) => hit || response);
         }
         return response;
       })

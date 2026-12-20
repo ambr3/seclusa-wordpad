@@ -29,6 +29,11 @@
     p: 1, h1: 1, h2: 1, h3: 1, blockquote: 1, pre: 1, ul: 1, ol: 1, li: 1
   };
 
+  var DROP_BREAK = {
+    p: 1, div: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1,
+    blockquote: 1, pre: 1, ul: 1, ol: 1, li: 1
+  };
+
   var FONTS = { sans: 1, serif: 1, mono: 1, system: 1 };
   var ALIGNS = { left: 1, center: 1, right: 1, justify: 1 };
 
@@ -200,6 +205,21 @@
 
   // ---------------------------------------------------------------- tokenizer
 
+  function tagEnd(source, from) {
+    var quote = "";
+    for (var i = from; i < source.length; i++) {
+      var ch = source.charAt(i);
+      if (quote) {
+        if (ch === quote) quote = "";
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   function tokenize(html) {
     var tokens = [];
     var source = String(html == null ? "" : html);
@@ -234,12 +254,12 @@
       }
 
       if (!isClose && (source.charAt(i + 1) === "!" || source.charAt(i + 1) === "?")) {
-        var endBang = source.indexOf(">", cursor);
+        var endBang = tagEnd(source, cursor);
         i = endBang < 0 ? length : endBang + 1;
         continue;
       }
 
-      var end = source.indexOf(">", cursor);
+      var end = tagEnd(source, cursor);
       if (end < 0) {
         tokens.push({ type: "text", text: source.slice(i) });
         break;
@@ -300,6 +320,12 @@
   function build(tokens) {
     var root = { type: "root", children: [] };
     var stack = [{ node: root, closeName: "#root", mode: "keep" }];
+    var remainingClose = Object.create(null);
+    for (var c = 0; c < tokens.length; c++) {
+      if (tokens[c].type === "close" && DROP[tokens[c].name]) {
+        remainingClose[tokens[c].name] = (remainingClose[tokens[c].name] || 0) + 1;
+      }
+    }
 
     function current() {
       return stack[stack.length - 1].node;
@@ -319,7 +345,7 @@
       var token = tokens[i];
 
       if (token.type === "text") {
-        var text = token.text.replace(/\u200b/g, "");
+        var text = decodeEntities(token.text.replace(/\u200b/g, ""));
         if (text) {
           var node = current();
           if (node) node.children.push({ type: "text", text: text });
@@ -327,7 +353,12 @@
         continue;
       }
 
+      if (token.type === "open" && DROP_BREAK[token.name]) {
+        while (stack.length > 1 && stack[stack.length - 1].mode === "drop-until-block") stack.pop();
+      }
+
       if (token.type === "close") {
+        if (DROP[token.name] && remainingClose[token.name] > 0) remainingClose[token.name]--;
         popTo(token.name);
         continue;
       }
@@ -338,12 +369,10 @@
       }
 
       if (DROP[token.name]) {
-        stack.push({ node: null, closeName: token.name, mode: "drop" });
-        if (!token.selfClose) {
-          /* Frame stays until its closing tag (or end of input). */
-        } else {
-          stack.pop();
-        }
+        if (token.selfClose) continue;
+        /* With no matching close, drop up to the next block, not the whole file. */
+        var mode = remainingClose[token.name] > 0 ? "drop" : "drop-until-block";
+        stack.push({ node: null, closeName: token.name, mode: mode });
         continue;
       }
 

@@ -428,6 +428,7 @@ body {
 .save-state { display: inline-flex; align-items: center; gap: 7px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .14); }
 .dot.pending { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .14); }
+.dot.failed { background: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, .14); }
 .spacer { flex: 1; }
 
 /* -------------------------------------------------------------- side drawer */
@@ -557,6 +558,9 @@ body {
   line-height: 1.3;
   text-align: center;
 }
+
+.app-footer span { display: block; }
+.app-footer-warning { margin-top: 3px; color: var(--danger); }
 
 /* ------------------------------------------------------------------ toast */
 
