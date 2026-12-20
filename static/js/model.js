@@ -1,0 +1,547 @@
+/*
+ * Seclusa WordPad — document model.
+ *
+ * Pure JavaScript, no DOM and no dependencies. The editor's HTML is parsed into
+ * a small allow-listed tree, then serialised back to a canonical form. Every
+ * export, save, print and undo snapshot goes through this file, so nothing the
+ * browser put in contenteditable can reach a file or another panel uncleaned.
+ *
+ * There is deliberately no innerHTML here: input is tokenised as text.
+ */
+(function () {
+  "use strict";
+
+  var VOID = { br: true };
+
+  /* Tags whose children are dropped completely. */
+  var DROP = {
+    script: 1, style: 1, iframe: 1, object: 1, embed: 1, svg: 1, math: 1,
+    form: 1, input: 1, button: 1, select: 1, textarea: 1, img: 1, video: 1,
+    audio: 1, source: 1, track: 1, canvas: 1, link: 1, meta: 1, base: 1,
+    title: 1, head: 1, noscript: 1, template: 1
+  };
+
+  var INLINE = {
+    strong: 1, em: 1, u: 1, s: 1, mark: 1, code: 1, a: 1, span: 1, br: 1
+  };
+
+  var BLOCK = {
+    p: 1, h1: 1, h2: 1, h3: 1, blockquote: 1, pre: 1, ul: 1, ol: 1, li: 1
+  };
+
+  var FONTS = { sans: 1, serif: 1, mono: 1, system: 1 };
+  var ALIGNS = { left: 1, center: 1, right: 1, justify: 1 };
+
+  /*
+   * Colours are tokens, not raw CSS. A data-fg="red" can be styled without an
+   * inline style attribute, so the strict CSP stays intact. Imported hex values
+   * are snapped to the nearest token.
+   */
+  var COLOURS = {
+    ink: { hex: "#111827" },
+    slate: { hex: "#64748b" },
+    red: { hex: "#dc2626" },
+    orange: { hex: "#ea580c" },
+    green: { hex: "#16a34a" },
+    blue: { hex: "#2563eb" },
+    violet: { hex: "#7c3aed" }
+  };
+
+  var TONES = { yellow: 1, green: 1, blue: 1, pink: 1, none: 1 };
+
+  // ------------------------------------------------------------------ helpers
+
+  function escapeText(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function decodeEntities(value) {
+    return String(value)
+      .replace(/&(amp|lt|gt|quot|apos|nbsp);/gi, function (all, name) {
+        var key = name.toLowerCase();
+        if (key === "amp") return "&";
+        if (key === "lt") return "<";
+        if (key === "gt") return ">";
+        if (key === "quot") return '"';
+        if (key === "apos") return "'";
+        return "\u00a0";
+      })
+      .replace(/&#x([0-9a-f]+);/gi, function (all, hex) {
+        var code = parseInt(hex, 16);
+        return isFinite(code) && code > 0 && code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      })
+      .replace(/&#([0-9]+);/g, function (all, dec) {
+        var code = parseInt(dec, 10);
+        return isFinite(code) && code > 0 && code < 0x110000
+          ? String.fromCodePoint(code)
+          : "";
+      });
+  }
+
+  function normalizeColour(value) {
+    if (typeof value !== "string") return null;
+    var key = value.trim().toLowerCase();
+    if (COLOURS[key]) return key;
+
+    var match = /^#([0-9a-f]{6})$/i.exec(key);
+    if (!match) return null;
+    var r = parseInt(match[1].slice(0, 2), 16);
+    var g = parseInt(match[1].slice(2, 4), 16);
+    var b = parseInt(match[1].slice(4, 6), 16);
+    var best = null;
+    var bestDistance = Infinity;
+    for (var name in COLOURS) {
+      if (!Object.prototype.hasOwnProperty.call(COLOURS, name)) continue;
+      var hex = COLOURS[name].hex.slice(1);
+      var dr = r - parseInt(hex.slice(0, 2), 16);
+      var dg = g - parseInt(hex.slice(2, 4), 16);
+      var db = b - parseInt(hex.slice(4, 6), 16);
+      var distance = dr * dr + dg * dg + db * db;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = name;
+      }
+    }
+    return best;
+  }
+
+  function normalizeHex(value) {
+    var token = normalizeColour(value);
+    return token ? COLOURS[token].hex : null;
+  }
+
+  function safeUrl(value) {
+    if (typeof value !== "string") return null;
+    var url = value.trim().replace(/[\u0000-\u001f\u007f]/g, "");
+    if (!/^(https?:\/\/|mailto:)/i.test(url)) return null;
+    return url;
+  }
+
+  function parseAttrs(raw) {
+    var attrs = Object.create(null);
+    var re = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var match;
+    while ((match = re.exec(raw)) !== null) {
+      var name = match[1].toLowerCase();
+      var value = match[2] !== undefined
+        ? match[2]
+        : match[3] !== undefined ? match[3] : match[4] || "";
+      attrs[name] = decodeEntities(value);
+    }
+    return attrs;
+  }
+
+  function sizeFromStyle(value) {
+    if (!value) return null;
+    var px = /(\d+(?:\.\d+)?)\s*px/i.exec(value);
+    if (px) {
+      var n = parseFloat(px[1]);
+      if (n <= 13) return "1";
+      if (n <= 15) return "2";
+      if (n <= 18) return "3";
+      if (n <= 24) return "4";
+      if (n <= 32) return "5";
+      if (n <= 48) return "6";
+      return "7";
+    }
+    var pt = /(\d+(?:\.\d+)?)\s*pt/i.exec(value);
+    if (pt) return sizeFromStyle(parseFloat(pt[1]) * 1.333 + "px");
+    var plain = /^([1-7])$/.exec(value.trim());
+    return plain ? plain[1] : null;
+  }
+
+  function fontFromStyle(value) {
+    if (!value) return null;
+    var lower = value.toLowerCase();
+    if (/mono|courier|consolas|menlo/.test(lower)) return "mono";
+    if (/serif|georgia|times/.test(lower)) return "serif";
+    if (/system|-apple|segoe|inter|arial|helvetica|sans/.test(lower)) return "sans";
+    return null;
+  }
+
+  function readDataAttrs(attrs) {
+    var out = Object.create(null);
+    var fg = normalizeColour(attrs["data-fg"] || attrs["data-color"]);
+    if (fg) out["data-fg"] = fg;
+    var font = FONTS[attrs["data-font"]] ? attrs["data-font"] : null;
+    if (font) out["data-font"] = font;
+    var size = /^[1-7]$/.test(attrs["data-size"] || "") ? attrs["data-size"] : null;
+    if (size) out["data-size"] = size;
+    return out;
+  }
+
+  function readFontAttrs(attrs) {
+    var out = Object.create(null);
+    var fg = normalizeColour(attrs.color);
+    if (fg) out["data-fg"] = fg;
+    var font = fontFromStyle(attrs.face);
+    if (font) out["data-font"] = font;
+    var size = sizeFromStyle(attrs.size);
+    if (size) out["data-size"] = size;
+    return out;
+  }
+
+  function readAlign(attrs) {
+    var value = (attrs["data-align"] || "").toLowerCase();
+    return ALIGNS[value] ? { "data-align": value } : Object.create(null);
+  }
+
+  function readTone(attrs) {
+    var value = (attrs["data-tone"] || "").toLowerCase();
+    return TONES[value] ? { "data-tone": value } : Object.create(null);
+  }
+
+  // ---------------------------------------------------------------- tokenizer
+
+  function tokenize(html) {
+    var tokens = [];
+    var source = String(html == null ? "" : html);
+    var i = 0;
+    var length = source.length;
+
+    while (i < length) {
+      if (source.charAt(i) !== "<") {
+        var next = source.indexOf("<", i);
+        if (next < 0) next = length;
+        if (next > i) tokens.push({ type: "text", text: source.slice(i, next) });
+        i = next;
+        continue;
+      }
+
+      if (source.substr(i, 4) === "<!--") {
+        var endComment = source.indexOf("-->", i + 4);
+        i = endComment < 0 ? length : endComment + 3;
+        continue;
+      }
+
+      var isClose = source.charAt(i + 1) === "/";
+      var start = i + (isClose ? 2 : 1);
+      var cursor = start;
+      while (cursor < length && /[^\s/>]/.test(source.charAt(cursor))) cursor++;
+      var name = source.slice(start, cursor).toLowerCase();
+
+      if (!name) {
+        tokens.push({ type: "text", text: "<" });
+        i++;
+        continue;
+      }
+
+      if (!isClose && (source.charAt(i + 1) === "!" || source.charAt(i + 1) === "?")) {
+        var endBang = source.indexOf(">", cursor);
+        i = endBang < 0 ? length : endBang + 1;
+        continue;
+      }
+
+      var end = source.indexOf(">", cursor);
+      if (end < 0) {
+        tokens.push({ type: "text", text: source.slice(i) });
+        break;
+      }
+
+      var inner = source.slice(cursor, end);
+      var selfClose = !isClose && /\/\s*$/.test(inner);
+      if (selfClose) inner = inner.replace(/\/\s*$/, "");
+
+      tokens.push({
+        type: isClose ? "close" : "open",
+        name: name,
+        attrs: isClose ? Object.create(null) : parseAttrs(inner),
+        selfClose: selfClose
+      });
+      i = end + 1;
+    }
+
+    return tokens;
+  }
+
+  function mapTag(name, attrs) {
+    var base;
+    switch (name) {
+      case "b": case "strong": return { tag: "strong", attrs: Object.create(null) };
+      case "i": case "em": return { tag: "em", attrs: Object.create(null) };
+      case "u": case "underline": return { tag: "u", attrs: Object.create(null) };
+      case "s": case "strike": case "del": return { tag: "s", attrs: Object.create(null) };
+      case "mark": return { tag: "mark", attrs: readTone(attrs) };
+      case "code": return { tag: "code", attrs: Object.create(null) };
+      case "br": return { tag: "br", attrs: Object.create(null) };
+      case "a":
+        base = Object.create(null);
+        base.href = safeUrl(attrs.href);
+        if (!base.href) return null;
+        base.rel = "noopener noreferrer";
+        return { tag: "a", attrs: base };
+      case "span":
+        return { tag: "span", attrs: readDataAttrs(attrs) };
+      case "font":
+        return { tag: "span", attrs: readFontAttrs(attrs) };
+      case "p": case "div":
+        return { tag: "p", attrs: readAlign(attrs) };
+      case "h1": case "h2": case "h3":
+        return { tag: name, attrs: readAlign(attrs) };
+      case "h4": case "h5": case "h6":
+        return { tag: "h3", attrs: readAlign(attrs) };
+      case "blockquote":
+        return { tag: "blockquote", attrs: readAlign(attrs) };
+      case "pre": return { tag: "pre", attrs: Object.create(null) };
+      case "ul": return { tag: "ul", attrs: Object.create(null) };
+      case "ol": return { tag: "ol", attrs: Object.create(null) };
+      case "li": return { tag: "li", attrs: Object.create(null) };
+      default: return null;
+    }
+  }
+
+  function build(tokens) {
+    var root = { type: "root", children: [] };
+    var stack = [{ node: root, closeName: "#root", mode: "keep" }];
+
+    function current() {
+      return stack[stack.length - 1].node;
+    }
+
+    function popTo(name) {
+      for (var i = stack.length - 1; i > 0; i--) {
+        if (stack[i].closeName === name) {
+          stack.length = i;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    for (var i = 0; i < tokens.length; i++) {
+      var token = tokens[i];
+
+      if (token.type === "text") {
+        var text = token.text.replace(/\u200b/g, "");
+        if (text) {
+          var node = current();
+          if (node) node.children.push({ type: "text", text: text });
+        }
+        continue;
+      }
+
+      if (token.type === "close") {
+        popTo(token.name);
+        continue;
+      }
+
+      if (VOID[token.name]) {
+        if (token.name === "br" && current()) current().children.push({ type: "br" });
+        continue;
+      }
+
+      if (DROP[token.name]) {
+        stack.push({ node: null, closeName: token.name, mode: "drop" });
+        if (!token.selfClose) {
+          /* Frame stays until its closing tag (or end of input). */
+        } else {
+          stack.pop();
+        }
+        continue;
+      }
+
+      var mapped = mapTag(token.name, token.attrs);
+      if (!mapped) {
+        stack.push({ node: current(), closeName: token.name, mode: "unwrap" });
+        if (token.selfClose) stack.pop();
+        continue;
+      }
+
+      var element = {
+        type: "element",
+        tag: mapped.tag,
+        attrs: mapped.attrs,
+        children: []
+      };
+      if (current()) current().children.push(element);
+      stack.push({ node: element, closeName: token.name, mode: "keep" });
+      if (token.selfClose) stack.pop();
+    }
+
+    return root;
+  }
+
+  function isInline(node) {
+    if (node.type === "text" || node.type === "br") return true;
+    return node.type === "element" && !!INLINE[node.tag];
+  }
+
+  function isBlock(node) {
+    return node.type === "element" && !!BLOCK[node.tag];
+  }
+
+  function hasAttrs(node) {
+    if (!node || node.type !== "element") return false;
+    for (var key in node.attrs) {
+      if (Object.prototype.hasOwnProperty.call(node.attrs, key) && node.attrs[key]) return true;
+    }
+    return false;
+  }
+
+  function compact(nodes) {
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.type === "text" && node.text === "") continue;
+      if (node.type === "element" && node.tag === "span" && !hasAttrs(node)) {
+        out = out.concat(compact(node.children));
+        continue;
+      }
+      if (node.type === "element" && node.tag === "a" && !node.attrs.href) {
+        out = out.concat(compact(node.children));
+        continue;
+      }
+      if (node.type === "element" && node.children) {
+        node.children = compact(node.children);
+      }
+      if (out.length && node.type === "text" && out[out.length - 1].type === "text") {
+        out[out.length - 1].text += node.text;
+        continue;
+      }
+      out.push(node);
+    }
+    return out;
+  }
+
+  function normalize(root) {
+    root.children = compact(root.children);
+
+    var wrapped = [];
+    var pending = [];
+    function flush() {
+      if (!pending.length) return;
+      wrapped.push({ type: "element", tag: "p", attrs: Object.create(null), children: pending });
+      pending = [];
+    }
+
+    for (var i = 0; i < root.children.length; i++) {
+      var node = root.children[i];
+      if (isBlock(node)) {
+        flush();
+        if (node.tag === "pre" && node.children.length === 1 && node.children[0].type === "text") {
+          node.children = [{
+            type: "element",
+            tag: "code",
+            attrs: Object.create(null),
+            children: node.children
+          }];
+        }
+        wrapped.push(node);
+      } else if (isInline(node)) {
+        pending.push(node);
+      }
+    }
+    flush();
+    root.children = wrapped;
+    return root;
+  }
+
+  function serializeNode(node) {
+    if (node.type === "text") return escapeText(node.text);
+    if (node.type === "br") return "<br>";
+    var attrs = "";
+    for (var key in node.attrs) {
+      if (Object.prototype.hasOwnProperty.call(node.attrs, key) && node.attrs[key]) {
+        attrs += " " + key + '="' + escapeText(node.attrs[key]) + '"';
+      }
+    }
+    var children = node.children.map(serializeNode).join("");
+    return "<" + node.tag + attrs + ">" + children + "</" + node.tag + ">";
+  }
+
+  function serialize(tree) {
+    return tree.children.map(serializeNode).join("");
+  }
+
+  // -------------------------------------------------------------- public API
+
+  function parse(html) {
+    return normalize(build(tokenize(html)));
+  }
+
+  function sanitize(html) {
+    return serialize(parse(html));
+  }
+
+  function inlineText(node) {
+    if (node.type === "text") return node.text;
+    if (node.type === "br") return "\n";
+    return node.children.map(inlineText).join("");
+  }
+
+  function blockText(node) {
+    if (node.type !== "element") return inlineText(node);
+    if (node.tag === "pre") return inlineText(node);
+    if (node.tag === "ul" || node.tag === "ol") {
+      var lines = [];
+      for (var j = 0; j < node.children.length; j++) {
+        var li = node.children[j];
+        var marker = node.tag === "ol" ? (j + 1) + ". " : "- ";
+        lines.push(marker + (li.children ? li.children.map(inlineText).join("") : ""));
+      }
+      return lines.join("\n");
+    }
+    return inlineText(node);
+  }
+
+  function toText(tree) {
+    var pieces = [];
+    for (var i = 0; i < tree.children.length; i++) {
+      var text = blockText(tree.children[i]).trim();
+      if (text) pieces.push(text);
+    }
+    return pieces.join("\n\n");
+  }
+
+  function fromText(text) {
+    var source = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
+    var groups = source.split(/\n\s*\n/);
+    var children = [];
+    for (var i = 0; i < groups.length; i++) {
+      var lines = groups[i].split("\n");
+      var content = [];
+      for (var j = 0; j < lines.length; j++) {
+        if (j) content.push({ type: "br" });
+        content.push({ type: "text", text: lines[j] });
+      }
+      children.push({ type: "element", tag: "p", attrs: Object.create(null), children: content });
+    }
+    return { type: "root", children: children };
+  }
+
+  function titleFromHtml(html) {
+    var match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html || ""));
+    return match ? decodeEntities(match[1]).trim() : "";
+  }
+
+  function stats(tree) {
+    var text = toText(tree).replace(/\s+/g, " ").trim();
+    var words = text ? text.split(" ").length : 0;
+    return { words: words, characters: text.length, minutes: Math.max(1, Math.ceil(words / 220)) };
+  }
+
+  window.WordModel = {
+    parse: parse,
+    sanitize: sanitize,
+    serialize: serialize,
+    toText: toText,
+    fromText: fromText,
+    titleFromHtml: titleFromHtml,
+    stats: stats,
+    escapeText: escapeText,
+    safeUrl: safeUrl,
+    normalizeColour: normalizeColour,
+    normalizeHex: normalizeHex,
+    Fonts: FONTS,
+    Aligns: ALIGNS,
+    Colours: COLOURS,
+    Tones: TONES
+  };
+})();

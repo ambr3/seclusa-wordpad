@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Seclusa WordPad">
+  <rect width="1024" height="1024" rx="225" fill="#000000"/>
+  <polyline points="225,287 369,737 512,461 655,737 799,287"
+    fill="none" stroke="#ffffff" stroke-width="76"
+    stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

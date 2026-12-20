@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const jsDir = join(here, "..", "static", "js");
+
+const win = {};
+new Function("window", readFileSync(join(jsDir, "model.js"), "utf8"))(win);
+new Function("window", readFileSync(join(jsDir, "forum.js"), "utf8"))(win);
+const { WordForum: Forum } = win;
+
+const DOC = "<p>Hello <strong>world</strong></p><ul><li>One</li><li>Two</li></ul>";
+
+test("basic BBCode uses only standard tags", () => {
+  assert.equal(
+    Forum.render(DOC, "bbcode", { extended: false }),
+    "Hello [b]world[/b]\n\n[list][*]One\n[*]Two[/list]"
+  );
+});
+
+test("extended BBCode emits colour and size tags", () => {
+  const out = Forum.render('<p>A <span data-fg="red" data-size="4">B</span></p>', "bbcode", {
+    extended: true
+  });
+  assert.equal(out, "A [color=#dc2626][size=4]B[/size][/color]");
+});
+
+test("Markdown maps emphasis and lists", () => {
+  assert.equal(Forum.render(DOC, "markdown"), "Hello **world**\n\n- One\n- Two");
+});
+
+test("HTML output is canonical and safe", () => {
+  assert.equal(
+    Forum.render('<p onclick="x">Hi <script>bad()</script></p>', "html"),
+    "<p>Hi </p>"
+  );
+});
+
+test("standalone HTML escapes the document title", () => {
+  const out = Forum.standaloneHtml('A & "B"', "<p>Hi</p>");
+  assert.ok(out.includes("<title>A &amp; &quot;B&quot;</title>"));
+  assert.ok(out.includes("<p>Hi</p>"));
+});
+
+test("extension mapping is stable", () => {
+  assert.equal(Forum.extension("bbcode"), "txt");
+  assert.equal(Forum.extension("markdown"), "md");
+  assert.equal(Forum.extension("html"), "html");
+});
