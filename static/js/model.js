@@ -439,8 +439,67 @@
     return out;
   }
 
+  function cloneAttrs(attrs) {
+    var out = Object.create(null);
+    for (var key in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, key)) out[key] = attrs[key];
+    }
+    return out;
+  }
+
+  function hasBlockChild(nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (isBlock(n)) return true;
+      if (n.type === "element" && n.children && hasBlockChild(n.children)) return true;
+    }
+    return false;
+  }
+
+  function liftBlocks(nodes) {
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.type === "element" && isInline(node) && node.children && hasBlockChild(node.children)) {
+        var lifted = liftBlocks(node.children);
+        var buf = [];
+        for (var j = 0; j < lifted.length; j++) {
+          var child = lifted[j];
+          if (isBlock(child)) {
+            if (buf.length) {
+              out.push({ type: "element", tag: node.tag, attrs: cloneAttrs(node.attrs), children: buf });
+              buf = [];
+            }
+            if (child.tag === "ul" || child.tag === "ol") {
+              for (var k = 0; k < child.children.length; k++) {
+                var li = child.children[k];
+                if (li.type === "element" && li.tag === "li" && li.children.length) {
+                  li.children = [{ type: "element", tag: node.tag, attrs: cloneAttrs(node.attrs), children: li.children }];
+                }
+              }
+            } else if (child.tag !== "pre" && child.children && child.children.length) {
+              child.children = [{ type: "element", tag: node.tag, attrs: cloneAttrs(node.attrs), children: child.children }];
+            }
+            out.push(child);
+          } else {
+            buf.push(child);
+          }
+        }
+        if (buf.length) {
+          out.push({ type: "element", tag: node.tag, attrs: cloneAttrs(node.attrs), children: buf });
+        }
+        continue;
+      }
+      if (node.type === "element" && node.children) {
+        node.children = liftBlocks(node.children);
+      }
+      out.push(node);
+    }
+    return out;
+  }
+
   function normalize(root) {
-    root.children = compact(root.children);
+    root.children = compact(liftBlocks(compact(root.children)));
 
     var wrapped = [];
     var pending = [];

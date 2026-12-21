@@ -52,6 +52,14 @@ test("link destinations cannot break BBCode or Markdown syntax", () => {
   assert.equal(Forum.render(doc, "markdown"), "[Link](" + url + ")");
 });
 
+test("Markdown text cannot smuggle raw HTML, but code keeps it literal", () => {
+  const doc = "<p>&lt;script&gt;x&lt;/script&gt; a &lt; b &amp;copy; <code>&lt;b&gt;</code></p>";
+  assert.equal(
+    Forum.render(doc, "markdown"),
+    "&lt;script>x&lt;/script> a < b &amp;copy; `<b>`"
+  );
+});
+
 test("extension mapping is stable", () => {
   assert.equal(Forum.extension("bbcode"), "txt");
   assert.equal(Forum.extension("markdown"), "md");

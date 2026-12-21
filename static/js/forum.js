@@ -136,8 +136,14 @@
 
   // ----------------------------------------------------------------- Markdown
 
+  function mdText(value) {
+    return value
+      .replace(/&(?=#?\w+;)/g, "&amp;")
+      .replace(/<(?=[A-Za-z\/!?])/g, "&lt;");
+  }
+
   function mdInline(node) {
-    if (node.type === "text") return node.text;
+    if (node.type === "text") return mdText(node.text);
     if (node.type === "br") return "  \n";
     var inner = children(node).map(mdInline).join("");
 
@@ -149,7 +155,7 @@
       case "mark":
         var tone = node.attrs["data-tone"] && TONE_HEX[node.attrs["data-tone"]];
         return tone ? '<mark style="background:' + tone + '">' + inner + "</mark>" : "<mark>" + inner + "</mark>";
-      case "code": return codeSpan(inner);
+      case "code": return codeSpan(textOf(node));
       case "a": return "[" + inner + "](" + exportUrl(node.attrs.href) + ")";
       case "span":
         var css = [];

@@ -30,8 +30,10 @@ visual system with System / Light / Dark control.
 - **Save encrypted** — AES-256-GCM with PBKDF2-HMAC-SHA256, random salt and IV,
   600,000 iterations, versioned file header. The passphrase is never stored.
   There is no recovery: losing the passphrase loses the file.
-- **Open** — re-imports every format above, including encrypted files. Imported
-  HTML is allow-listed before it reaches the editor; unsafe links are removed.
+- **Open** — re-imports every format above, including encrypted files. `.json`,
+  `.enc` and `.html` keep formatting; `.md` and `.txt` open as plain paragraphs
+  (Markdown syntax is not turned back into formatting). Imported HTML is
+  allow-listed before it reaches the editor; unsafe links are removed.
 - **Single scratchpad** — one document, debounced autosave, local storage with
   an in-memory fallback when storage is blocked. Failed writes are shown in the
   status area instead of being reported as saved. Oversized imports and pastes

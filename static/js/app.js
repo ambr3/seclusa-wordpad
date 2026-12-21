@@ -120,13 +120,17 @@
     $("forumHint").textContent = forumHint();
   }
 
+  function syncHistoryButtons() {
+    $("btnUndo").disabled = !Editor.canUndo();
+    $("btnRedo").disabled = !Editor.canRedo();
+  }
+
   function onEditorChange() {
     var stats = Model.stats(Model.parse(currentHtml()));
     $("statWords").textContent = stats.words + (stats.words === 1 ? " word" : " words");
     $("statChars").textContent = stats.characters + (stats.characters === 1 ? " character" : " characters");
     $("statRead").textContent = stats.minutes + " min read";
-    $("btnUndo").disabled = !Editor.canUndo();
-    $("btnRedo").disabled = !Editor.canRedo();
+    syncHistoryButtons();
     renderForum();
     autosave();
   }
@@ -200,12 +204,12 @@
     } else if (format === "json") {
       data = JSON.stringify(payload(), null, 2);
     } else {
-      data = Forum.render(html, format === "txt" ? "text" : format, {
+      data = Forum.render(html, format === "txt" ? "text" : "markdown", {
         extended: settings.extendedTags
       });
     }
 
-    var extension = format === "json" ? "json" : Forum.extension(format === "txt" ? "text" : format);
+    var extension = format === "json" || format === "html" ? format : format === "txt" ? "txt" : "md";
     download(filename(title, extension), data, format === "html" ? "text/html" : "text/plain");
     toast("Saved " + extension.toUpperCase());
   }
@@ -336,6 +340,9 @@
     $("docTitle").value = "Untitled document";
     Editor.reset("");
     onEditorChange();
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+    saveState(false);
     toast("Local data cleared.");
   }
 
@@ -453,7 +460,7 @@
     var doc = Store.getDocument();
     $("docTitle").value = doc.title && doc.updated ? doc.title : "Untitled document";
 
-    Editor.init($("editor"), onEditorChange);
+    Editor.init($("editor"), onEditorChange, syncHistoryButtons);
     Editor.reset(doc.html && doc.updated ? doc.html : "");
     onEditorChange();
     saveState(false);
@@ -525,7 +532,7 @@
       });
     }
     document.addEventListener("click", function (event) {
-      if (!$("themeMenu").contains(event.target) && event.target !== $("btnTheme")) toggleThemeMenu(false);
+      if (!$("themeMenu").contains(event.target) && !$("btnTheme").contains(event.target)) toggleThemeMenu(false);
       if (!$("textColourMenu").contains(event.target) && !$("btnTextColour").contains(event.target) &&
           !$("toneColourMenu").contains(event.target) && !$("btnToneColour").contains(event.target)) closeColourMenus();
     });
@@ -586,7 +593,17 @@
     });
     $("btnConfirmEncrypt").addEventListener("click", encryptSave);
 
-    $("btnOpen").addEventListener("click", function () { $("fileInput").click(); });
+    $("btnOpen").addEventListener("click", function () {
+      if (!Model.toText(Model.parse(currentHtml()))) {
+        $("fileInput").click();
+        return;
+      }
+      askConfirm(
+        "Open another file?",
+        "The file you open replaces the current document on this device. Save a copy first if you want to keep it.",
+        function () { $("fileInput").click(); }
+      );
+    });
     $("fileInput").addEventListener("change", function () {
       handleFile(this.files && this.files[0]);
       this.value = "";

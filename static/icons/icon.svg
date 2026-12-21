@@ -1,6 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Seclusa WordPad">
-  <rect width="1024" height="1024" rx="225" fill="#000000"/>
-  <polyline points="225,287 369,737 512,461 655,737 799,287"
-    fill="none" stroke="#ffffff" stroke-width="76"
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#12161e"/>
+      <stop offset="100%" stop-color="#080a0f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="225" fill="url(#bg)"/>
+  <rect x="6" y="6" width="1012" height="1012" rx="220" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="8"/>
+  <path d="M215 143 H666 L809 286 V815 Q809 881 743 881 H281 Q215 881 215 815 Z" fill="#fafbfd"/>
+  <polygon points="666,143 666,286 809,286" fill="#e2e8f0"/>
+  <rect x="292" y="220" width="322" height="33" rx="16" fill="#ea580c"/>
+  <polyline points="307,348 399,604 512,430 625,604 717,348"
+    fill="none" stroke="#0f172a" stroke-width="60"
     stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="292" y="696" width="440" height="23" rx="11" fill="#cbd5e1"/>
+  <rect x="292" y="768" width="286" height="23" rx="11" fill="#cbd5e1"/>
 </svg>

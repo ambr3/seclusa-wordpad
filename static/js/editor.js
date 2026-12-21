@@ -100,8 +100,7 @@
     }) : null;
 
     if (found) {
-      var inner = [];
-      while (found.firstChild) inner.push(found.firstChild);
+      var inner = Array.prototype.slice.call(found.childNodes);
       unwrap(found);
       if (inner.length) {
         var range = document.createRange();
@@ -223,7 +222,15 @@
     push();
   }
 
+  function flushInput() {
+    if (!inputTimer) return;
+    window.clearTimeout(inputTimer);
+    inputTimer = null;
+    push();
+  }
+
   function restore(step) {
+    flushInput();
     var target = index + step;
     if (target < 0 || target >= history.length) return false;
     index = target;
@@ -232,13 +239,18 @@
     return true;
   }
 
-  function init(element, onChange) {
+  function init(element, onChange, onHistory) {
     editor = element;
     notify = typeof onChange === "function" ? onChange : function () {};
+    var historyChanged = typeof onHistory === "function" ? onHistory : function () {};
     editor.addEventListener("input", function () {
       notify();
       window.clearTimeout(inputTimer);
-      inputTimer = window.setTimeout(push, 600);
+      inputTimer = window.setTimeout(function () {
+        inputTimer = null;
+        push();
+        historyChanged();
+      }, 600);
     });
 
     editor.addEventListener("paste", function (event) {
@@ -262,6 +274,7 @@
     });
 
     window.clearTimeout(inputTimer);
+    inputTimer = null;
     push();
     return editor;
   }

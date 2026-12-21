@@ -23,6 +23,14 @@ test("cross-origin requests are never intercepted", () => {
   assert.match(source, /url\.origin !== self\.location\.origin\) return/);
 });
 
+test("install fails unless every precached file arrived", () => {
+  assert.match(source, /for \(const url of PRECACHE\) \{\s*if \(!\(await cache\.match\(url\)\)\)/);
+});
+
+test("requests outside this app's scope are never cached", () => {
+  assert.match(source, /request\.url\.startsWith\(self\.registration\.scope\)\) return/);
+});
+
 test("a successful navigation is not replaced by the offline page", () => {
   assert.doesNotMatch(source, /if \(request\.mode === "navigate"\) \{\s*return cachedShell/);
   assert.match(source, /\.catch\(async \(\) => \{\s*if \(request\.mode === "navigate"\) return cachedShell/);

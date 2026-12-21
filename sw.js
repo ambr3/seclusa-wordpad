@@ -5,7 +5,7 @@
  * this app because the Cache API is origin-wide: a shared prefix would let one
  * app delete another app's shell on activate.
  */
-const VERSION = "0.1.3";
+const VERSION = "0.1.4";
 const CACHE_PREFIX = "seclusa-wordpad-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -29,13 +29,6 @@ const PRECACHE = [
   "./static/icons/icon-maskable-512.png"
 ];
 
-const REQUIRED = [
-  "./index.html",
-  "./offline.html",
-  "./static/css/app.css",
-  "./static/js/app.js"
-];
-
 function cacheable(url) {
   return url.search === "" || /^\?v=[0-9][\d.]*$/.test(url.search);
 }
@@ -44,6 +37,8 @@ async function cachedShell(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
   if (hit) return hit;
+  const shell = await cache.match(request, { ignoreSearch: true });
+  if (shell) return shell;
   const offline = await cache.match("./offline.html");
   if (offline) return offline;
   return cache.match("./");
@@ -58,7 +53,7 @@ self.addEventListener("install", (event) => {
       await Promise.allSettled(
         PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" })))
       );
-      for (const url of REQUIRED) {
+      for (const url of PRECACHE) {
         if (!(await cache.match(url))) {
           await caches.delete(CACHE);
           throw new Error("precache incomplete: " + url);
@@ -89,6 +84,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (!request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith(
     fetch(request)

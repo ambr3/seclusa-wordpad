@@ -81,3 +81,12 @@ test("a greater-than sign inside a quoted attribute is not a tag end", () => {
     '<p><a href="https://example.com/?a&gt;b" rel="noopener noreferrer">Link</a></p>'
   );
 });
+
+test("inline colour or highlight spanning multiple paragraphs stays valid HTML", () => {
+  const clean = M.sanitize('<span data-fg="red"><p>First</p><p>Second</p></span>');
+  assert.equal(
+    clean,
+    '<p><span data-fg="red">First</span></p><p><span data-fg="red">Second</span></p>'
+  );
+  assert.equal(M.sanitize(clean), clean);
+});
