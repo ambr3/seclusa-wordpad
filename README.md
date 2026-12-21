@@ -15,20 +15,6 @@ A private, offline-first writing pad. Everything stays on your device.
 No accounts, no tracking, no analytics, no network calls, no third-party scripts.
 Your document is saved only in this browser until you export it or clear local data.
 
-## Run locally
-
-```sh
-python3 -m http.server 8000
-```
-
-Open `http://localhost:8000`.
-
-## Tests
-
-```sh
-node --test test/*.test.mjs
-```
-
 ## Licence
 
 GPL-3.0 — see `LICENSE`. Made with ❤️ 🇬🇧.
