@@ -624,13 +624,160 @@ body {
   * { transition: none !important; animation: none !important; }
 }
 
+/* ----------------------------------------------------------------- startup */
+
+.startup {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: #0b0f14;
+  color: #e6edf3;
+  transition: opacity .32s ease, transform .32s ease;
+}
+.startup[hidden] { display: none; }
+.startup.is-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.startup-stage {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+}
+
+.startup-logo-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+}
+
+.startup-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(129, 140, 248, .32) 0%, rgba(129, 140, 248, 0) 70%);
+  opacity: 0;
+  animation: swp-glow-in .65s ease-out forwards;
+}
+
+.startup-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(129, 140, 248, .6);
+  opacity: 0;
+  animation: swp-ring-pulse 1.5s ease-out .6s infinite;
+}
+
+.startup-orbit {
+  position: absolute;
+  inset: -2px;
+  opacity: 0;
+  animation: swp-fade-in .35s ease-out .6s forwards, swp-spin 2.2s linear .6s infinite;
+}
+
+.startup-dot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: #818cf8;
+  box-shadow: 0 0 10px rgba(129, 140, 248, .85);
+}
+
+.startup-logo {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  opacity: 0;
+  transform: scale(.72);
+  animation: swp-logo-pop .52s cubic-bezier(.22, 1.32, .36, 1) forwards;
+}
+
+.startup-name {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: swp-rise .42s ease-out .3s forwards;
+}
+
+.startup-tag {
+  font-size: 13px;
+  color: #94a3b8;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: swp-rise .42s ease-out .7s forwards;
+}
+
+.startup-spinner {
+  width: 18px;
+  height: 18px;
+  margin-top: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 184, .22);
+  border-top-color: #818cf8;
+  opacity: 0;
+  animation: swp-fade-in .35s ease-out 1s forwards, swp-spin .85s linear 1s infinite;
+}
+
+@keyframes swp-logo-pop {
+  0% { opacity: 0; transform: scale(.72); }
+  70% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes swp-glow-in {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes swp-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes swp-ring-pulse {
+  0% { opacity: .75; transform: scale(.94); }
+  100% { opacity: 0; transform: scale(1.36); }
+}
+@keyframes swp-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes swp-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup { transition: none; }
+  .startup-glow, .startup-ring, .startup-orbit, .startup-logo, .startup-name, .startup-tag, .startup-spinner {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .startup-ring, .startup-orbit, .startup-spinner { display: none; }
+}
+
 /* ------------------------------------------------------------------- print */
 
 @media print {
   @page { margin: 18mm; }
 
   body { background: #fff; color: #000; }
-  .topbar, .toolbar, .statusbar, .side, .panel-backdrop, .app-footer, .toast, dialog, #fileInput { display: none !important; }
+  .startup, .topbar, .toolbar, .statusbar, .side, .panel-backdrop, .app-footer, .toast, dialog, #fileInput { display: none !important; }
   .workspace { display: block; max-width: none; padding: 0; margin: 0; }
   .editor-card { border: 0; border-radius: 0; box-shadow: none; min-height: 0; }
   .editor { padding: 0; min-height: 0; font-size: 12pt; line-height: 1.6; }

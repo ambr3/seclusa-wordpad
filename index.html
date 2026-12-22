@@ -6,8 +6,8 @@
   <meta name="description" content="A private, offline writing pad with local saves, encryption, printing and optional formatted export.">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="WordPad">
@@ -22,6 +22,20 @@
   <link rel="apple-touch-icon" href="static/icons/icon-192.png">
 </head>
 <body>
+
+<div class="startup" id="startupScreen" role="status" aria-label="Starting Seclusa WordPad">
+  <div class="startup-stage">
+    <div class="startup-logo-wrap">
+      <span class="startup-glow" aria-hidden="true"></span>
+      <span class="startup-ring" aria-hidden="true"></span>
+      <span class="startup-orbit" aria-hidden="true"><span class="startup-dot"></span></span>
+      <img class="startup-logo" src="static/icons/icon.svg" alt="" width="88" height="88">
+    </div>
+    <strong class="startup-name">Seclusa WordPad</strong>
+    <span class="startup-tag">Private writing · on your device</span>
+    <span class="startup-spinner" aria-hidden="true"></span>
+  </div>
+</div>
 
 <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h5.5a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h6a3.5 3.5 0 0 1 0 7H7z"/></symbol>
@@ -269,7 +283,7 @@
       <div class="panel-head">
         <div>
           <h2>About</h2>
-          <p>Seclusa WordPad · v0.1.4</p>
+          <p>Seclusa WordPad · v0.1.5</p>
         </div>
       </div>
       <p class="hint">Private by design: no accounts, no tracking, no analytics, no network calls. Everything stays on your device.</p>
@@ -279,7 +293,7 @@
 </main>
 
 <footer class="app-footer">
-  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.4</span>
+  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.5</span>
   <span class="app-footer-warning">Warning: clearing browser history or site data will delete anything you have not saved to a file.</span>
 </footer>
 

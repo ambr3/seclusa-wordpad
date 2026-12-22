@@ -381,6 +381,27 @@
     setColourMenu(menuId, buttonId, open);
   }
 
+  function hideStartup() {
+    var screen = $("startupScreen");
+    if (!screen || screen.hidden) return;
+    var reduced = false;
+    try {
+      reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (err) {
+      reduced = false;
+    }
+    if (reduced) {
+      screen.hidden = true;
+      return;
+    }
+    var elapsed = window.performance && window.performance.now ? window.performance.now() : 0;
+    var wait = Math.max(0, 1800 - elapsed);
+    window.setTimeout(function () {
+      screen.classList.add("is-leaving");
+      window.setTimeout(function () { screen.hidden = true; }, 340);
+    }, wait);
+  }
+
   function initInstall() {
     window.addEventListener("beforeinstallprompt", function (event) {
       event.preventDefault();
@@ -678,6 +699,7 @@
     });
 
     initInstall();
+    hideStartup();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
