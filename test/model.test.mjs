@@ -90,3 +90,30 @@ test("inline colour or highlight spanning multiple paragraphs stays valid HTML",
   );
   assert.equal(M.sanitize(clean), clean);
 });
+
+test("sizing across letter lines keeps each line and drops empty shells", () => {
+  const live = '<p></p><span data-size="6">Dear Sam,<div>Thank you.</div><div><br></div><div>Best wishes</div></span><p></p>';
+  assert.equal(
+    M.sanitize(live),
+    '<p><span data-size="6">Dear Sam,</span></p><p><span data-size="6">Thank you.</span></p>' +
+      '<p><span data-size="6"><br></span></p><p><span data-size="6">Best wishes</span></p>'
+  );
+});
+
+test("clean letter markup is stable so undo restores what was on screen", () => {
+  const html = '<p>Dear Sam,</p><p><br></p><p data-align="right"><span data-size="5">Best wishes</span></p>';
+  assert.equal(M.sanitize(html), html);
+  assert.equal(M.sanitize(M.sanitize(html)), html);
+});
+
+test("list items keep their alignment", () => {
+  const html = '<ul><li data-align="center">Milk</li><li>Bread</li></ul>';
+  assert.equal(M.sanitize(html), html);
+});
+
+test("empty formatting wrappers left by line-spanning edits are dropped", () => {
+  assert.equal(
+    M.sanitize('<p><span data-size="6"></span></p><p><span data-fg="blue">Hi</span></p>'),
+    '<p><span data-fg="blue">Hi</span></p>'
+  );
+});

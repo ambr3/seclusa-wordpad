@@ -10,7 +10,7 @@
   "display": "standalone",
   "background_color": "#0b0f14",
   "theme_color": "#0b0f14",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "icons": [
     {
       "src": "static/icons/icon-192.png",

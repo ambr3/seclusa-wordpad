@@ -333,10 +333,7 @@
     settings = Store.getSettings();
     $("forumFormat").value = settings.forumFormat;
     $("extendedTags").checked = settings.extendedTags;
-    $("fontSelect").value = settings.font;
-    $("sizeSelect").value = settings.size;
-    $("colourSelect").value = settings.color;
-    syncSwatches();
+    syncFormat();
     $("docTitle").value = "Untitled document";
     Editor.reset("");
     onEditorChange();
@@ -372,7 +369,6 @@
 
   function closeColourMenus() {
     setColourMenu("textColourMenu", "btnTextColour", false);
-    setColourMenu("toneColourMenu", "btnToneColour", false);
   }
 
   function toggleColourMenu(menuId, buttonId) {
@@ -457,9 +453,21 @@
     }
   }
 
+  /* Font, size and colour controls show the formatting under the caret. */
+  function syncFormat(event) {
+    var format = Editor.formatAt();
+    if (!format) {
+      if (event) return;
+      format = {};
+    }
+    $("fontSelect").value = format.font || "system";
+    $("sizeSelect").value = format.size || "4";
+    $("colourSelect").value = format.colour || "ink";
+    syncSwatches();
+  }
+
   function initSwatches() {
     buildSwatches("colourSelect", "textSwatches", "colour");
-    buildSwatches("toneSelect", "toneSwatches", "tone");
     syncSwatches();
   }
 
@@ -473,9 +481,6 @@
 
     $("forumFormat").value = settings.forumFormat;
     $("extendedTags").checked = settings.extendedTags;
-    $("fontSelect").value = settings.font;
-    $("sizeSelect").value = settings.size;
-    $("colourSelect").value = settings.color;
     initSwatches();
 
     var doc = Store.getDocument();
@@ -484,45 +489,35 @@
     Editor.init($("editor"), onEditorChange, syncHistoryButtons);
     Editor.reset(doc.html && doc.updated ? doc.html : "");
     onEditorChange();
+    syncFormat();
+    document.addEventListener("selectionchange", syncFormat);
     saveState(false);
 
     var commands = document.querySelectorAll("[data-cmd]");
     for (var i = 0; i < commands.length; i++) {
       commands[i].addEventListener("click", function () {
-        var parts = this.getAttribute("data-cmd").split(": ");
-        var command = parts[0];
-        var value = parts.length > 1 ? parts[1] : undefined;
-        if (command === "formatBlock" && value) value = "<" + value + ">";
-        Editor.exec(command, value);
+        Editor.exec(this.getAttribute("data-cmd"));
         $("editor").focus();
       });
     }
 
+    /* Tapping a tool must not take focus away from the selected text. */
+    var tools = document.querySelectorAll(".toolbar .tool, .toolbar .swatch");
+    for (var t = 0; t < tools.length; t++) {
+      tools[t].addEventListener("mousedown", function (event) { event.preventDefault(); });
+    }
+
     $("fontSelect").addEventListener("change", function () {
-      settings = Store.setSettings({ font: this.value });
       Editor.wrap("span", { "data-font": this.value }, true);
     });
     $("sizeSelect").addEventListener("change", function () {
-      settings = Store.setSettings({ size: this.value });
       Editor.wrap("span", { "data-size": this.value }, true);
     });
     $("colourSelect").addEventListener("change", function () {
-      settings = Store.setSettings({ color: this.value });
       Editor.wrap("span", { "data-fg": this.value }, true);
       syncSwatches();
     });
-    $("toneSelect").addEventListener("change", function () {
-      Editor.wrap("mark", { "data-tone": this.value }, true);
-      syncSwatches();
-    });
 
-    $("btnHighlight").addEventListener("click", function () {
-      Editor.wrap("mark", { "data-tone": $("toneSelect").value }, true);
-    });
-    $("btnInlineCode").addEventListener("click", function () {
-      Editor.wrap("code", {}, true);
-    });
-    $("btnClear").addEventListener("click", function () { Editor.clearFormat(); });
 
     var aligns = document.querySelectorAll("[data-align]");
     for (var j = 0; j < aligns.length; j++) {
@@ -534,15 +529,6 @@
     $("btnUndo").addEventListener("click", function () { Editor.undo(); });
     $("btnRedo").addEventListener("click", function () { Editor.redo(); });
 
-    $("btnLink").addEventListener("click", function () {
-      $("linkUrl").value = "";
-      openDialog("linkDialog");
-      $("linkUrl").focus();
-    });
-    $("btnInsertLink").addEventListener("click", function () {
-      if (Editor.setLink($("linkUrl").value)) closeDialog("linkDialog");
-      else toast("Enter a valid http, https or mailto address.");
-    });
 
     $("btnTheme").addEventListener("click", function () { toggleThemeMenu(); });
     var options = document.querySelectorAll("[data-theme-opt]");
@@ -554,12 +540,10 @@
     }
     document.addEventListener("click", function (event) {
       if (!$("themeMenu").contains(event.target) && !$("btnTheme").contains(event.target)) toggleThemeMenu(false);
-      if (!$("textColourMenu").contains(event.target) && !$("btnTextColour").contains(event.target) &&
-          !$("toneColourMenu").contains(event.target) && !$("btnToneColour").contains(event.target)) closeColourMenus();
+      if (!$("textColourMenu").contains(event.target) && !$("btnTextColour").contains(event.target)) closeColourMenus();
     });
 
     $("btnTextColour").addEventListener("click", function () { toggleColourMenu("textColourMenu", "btnTextColour"); });
-    $("btnToneColour").addEventListener("click", function () { toggleColourMenu("toneColourMenu", "btnToneColour"); });
 
     $("btnPanel").addEventListener("click", function () { togglePanel(); });
     $("btnPanelClose").addEventListener("click", function () { togglePanel(false); });

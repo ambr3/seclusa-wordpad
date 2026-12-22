@@ -213,7 +213,7 @@
     "body{max-width:52rem;margin:3rem auto;padding:0 1.5rem;font:16px/1.7 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;background:#fff}",
     "h1,h2,h3{line-height:1.25;letter-spacing:-.02em;margin:1.6em 0 .5em}",
     "h1{font-size:2rem}h2{font-size:1.5rem}h3{font-size:1.2rem}",
-    "p{margin:0 0 1em}",
+    "p{margin:0}",
     "blockquote{margin:1em 0;padding:.2em 1em;border-left:3px solid #6366f1;color:#4b5563}",
     "pre{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:10px;padding:1em;overflow:auto}",
     "code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}",

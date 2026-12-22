@@ -312,7 +312,7 @@
       case "pre": return { tag: "pre", attrs: Object.create(null) };
       case "ul": return { tag: "ul", attrs: Object.create(null) };
       case "ol": return { tag: "ol", attrs: Object.create(null) };
-      case "li": return { tag: "li", attrs: Object.create(null) };
+      case "li": return { tag: "li", attrs: readAlign(attrs) };
       default: return null;
     }
   }
@@ -429,6 +429,7 @@
       }
       if (node.type === "element" && node.children) {
         node.children = compact(node.children);
+        if (INLINE[node.tag] && !node.children.length) continue;
       }
       if (out.length && node.type === "text" && out[out.length - 1].type === "text") {
         out[out.length - 1].text += node.text;
@@ -513,6 +514,8 @@
       var node = root.children[i];
       if (isBlock(node)) {
         flush();
+        /* Empty shells left behind by wrapping across lines; blank lines keep a <br>. */
+        if (node.tag === "p" && !node.children.length) continue;
         if (node.tag === "pre" && node.children.length === 1 && node.children[0].type === "text") {
           node.children = [{
             type: "element",

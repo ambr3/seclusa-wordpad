@@ -82,10 +82,7 @@
   function defaultSettings() {
     return {
       forumFormat: "markdown",
-      extendedTags: false,
-      color: "red",
-      font: "sans",
-      size: "3"
+      extendedTags: false
     };
   }
 
@@ -96,10 +93,7 @@
     return {
       forumFormat: ["bbcode", "markdown", "html", "text"].indexOf(value.forumFormat) >= 0
         ? value.forumFormat : defaults.forumFormat,
-      extendedTags: !!value.extendedTags,
-      color: window.WordModel && window.WordModel.Colours[value.color] ? value.color : defaults.color,
-      font: window.WordModel && window.WordModel.Fonts[value.font] ? value.font : defaults.font,
-      size: /^[1-7]$/.test(value.size || "") ? value.size : defaults.size
+      extendedTags: !!value.extendedTags
     };
   }
 

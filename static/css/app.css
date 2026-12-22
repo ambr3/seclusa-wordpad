@@ -256,7 +256,6 @@ body {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.colour-menu-tone .colour-popover { left: auto; right: 0; }
 .colour-popover[hidden] { display: none; }
 .popover-title {
   display: block;
@@ -295,10 +294,6 @@ body {
 .swatch[data-colour="green"] { background: #16a34a; }
 .swatch[data-colour="blue"] { background: #2563eb; }
 .swatch[data-colour="violet"] { background: #7c3aed; }
-.swatch[data-tone="yellow"] { background: #fde68a; }
-.swatch[data-tone="green"] { background: #86efac; }
-.swatch[data-tone="blue"] { background: #93c5fd; }
-.swatch[data-tone="pink"] { background: #f9a8d4; }
 :root[data-theme="dark"] .swatch[data-colour="ink"] { background: #e6edf3; }
 
 .divider { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
@@ -318,6 +313,16 @@ body {
 .tool:hover { background: var(--surface-3); color: var(--text); border-color: var(--border); }
 .tool:active { transform: translateY(1px); }
 .tool[disabled] { opacity: .4; cursor: default; }
+
+@media (pointer: coarse) {
+  .toolbar { gap: 10px; }
+  .toolbar .divider, .select-field > span { display: none; }
+  .tool { width: 44px; height: 44px; }
+  .tool svg { width: 22px; height: 22px; }
+  .toolbar .select { min-height: 44px; font-size: 16px; }
+  .swatch { width: 32px; height: 32px; }
+  .swatches { gap: 8px; padding: 6px; }
+}
 
 .control {
   border: 1px solid var(--border);
@@ -359,7 +364,7 @@ body {
 .editor h2 { font-size: 1.5rem; }
 .editor h3 { font-size: 1.18rem; }
 .editor h1:first-child, .editor h2:first-child, .editor h3:first-child { margin-top: 0; }
-.editor p { margin: 0 0 1em; }
+.editor p { margin: 0; }
 .editor ul, .editor ol { padding-left: 1.4em; margin: 0 0 1em; }
 .editor li { margin: .15em 0; }
 .editor blockquote {

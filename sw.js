@@ -5,7 +5,7 @@
  * this app because the Cache API is origin-wide: a shared prefix would let one
  * app delete another app's shell on activate.
  */
-const VERSION = "0.1.5";
+const VERSION = "0.1.6";
 const CACHE_PREFIX = "seclusa-wordpad-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 

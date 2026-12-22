@@ -41,19 +41,8 @@
   <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h5.5a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h6a3.5 3.5 0 0 1 0 7H7z"/></symbol>
   <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></symbol>
   <symbol id="i-underline" viewBox="0 0 24 24"><path d="M8 5v6a4 4 0 0 0 8 0V5M6 19h12"/></symbol>
-  <symbol id="i-strike" viewBox="0 0 24 24"><path d="M5 12h14M8 7h8M8 17h8"/><text x="12" y="15.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none">S</text></symbol>
-  <symbol id="i-highlight" viewBox="0 0 24 24"><path d="m4 16 8-8 4 4-8 8H4z"/><path d="m14 6 2-2 4 4-2 2"/></symbol>
-  <symbol id="i-clear" viewBox="0 0 24 24"><path d="m7 17-3-3 8-8 6 6-6 6H7z"/><path d="M9 19h11"/></symbol>
-  <symbol id="i-h1" viewBox="0 0 24 24"><path d="M4 7h13M4 12h9"/><text x="20" y="8" text-anchor="end" font-size="8" font-weight="800" fill="currentColor" stroke="none">1</text></symbol>
-  <symbol id="i-h2" viewBox="0 0 24 24"><path d="M4 7h13M4 12h9M4 17h7"/><text x="20" y="8" text-anchor="end" font-size="8" font-weight="800" fill="currentColor" stroke="none">2</text></symbol>
-  <symbol id="i-h3" viewBox="0 0 24 24"><path d="M4 7h13M4 12h9M4 17h7"/><text x="20" y="19" text-anchor="end" font-size="8" font-weight="800" fill="currentColor" stroke="none">3</text></symbol>
-  <symbol id="i-paragraph" viewBox="0 0 24 24"><path d="M8 5h11M8 9h11M8 13h8M8 17h11M5 5v14"/></symbol>
   <symbol id="i-list-ul" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.2" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-list-ol" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><text x="3" y="8" font-size="7" font-weight="700" fill="currentColor" stroke="none">1</text><text x="3" y="14" font-size="7" font-weight="700" fill="currentColor" stroke="none">2</text><text x="3" y="20" font-size="7" font-weight="700" fill="currentColor" stroke="none">3</text></symbol>
-  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 7H6v4h4v6H5v-6c0-2.5 1.5-4 5-4zM20 7h-4v4h4v6h-5v-6c0-2.5 1.5-4 5-4z" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></symbol>
-  <symbol id="i-pre" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 9-2 3 2 3M15 9l2 3-2 3"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7L13 17.7"/></symbol>
   <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h15M4 18h9"/></symbol>
   <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M5 14h14M8 18h8"/></symbol>
   <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M5 14h15M11 18h9"/></symbol>
@@ -113,18 +102,18 @@
       <div class="tool-group">
         <label class="select-field"><span>Font</span>
           <select id="fontSelect" class="control select" title="Font family">
+            <option value="system" selected>System</option>
             <option value="sans">Sans</option>
             <option value="serif">Serif</option>
             <option value="mono">Mono</option>
-            <option value="system">System</option>
           </select>
         </label>
         <label class="select-field"><span>Size</span>
           <select id="sizeSelect" class="control select small" title="Text size">
             <option value="1">10</option>
             <option value="2">12</option>
-            <option value="3" selected>14</option>
-            <option value="4">16</option>
+            <option value="3">14</option>
+            <option value="4" selected>16</option>
             <option value="5">18</option>
             <option value="6">24</option>
             <option value="7">32</option>
@@ -146,19 +135,6 @@
             <option value="violet">Violet</option>
           </select>
         </div>
-        <div class="colour-menu colour-menu-tone">
-          <button type="button" class="tool" id="btnToneColour" aria-haspopup="true" aria-expanded="false" aria-controls="toneColourMenu" aria-label="Highlight colour" title="Highlight colour"><svg aria-hidden="true"><use href="#i-highlight"></use></svg></button>
-          <div class="colour-popover" id="toneColourMenu" hidden>
-            <span class="popover-title">Highlight colour</span>
-            <div class="swatches" id="toneSwatches" role="group" aria-label="Highlight colour"></div>
-          </div>
-          <select id="toneSelect" class="sr-only" tabindex="-1" aria-label="Highlight colour">
-            <option value="yellow">Yellow</option>
-            <option value="green">Green</option>
-            <option value="blue">Blue</option>
-            <option value="pink">Pink</option>
-          </select>
-        </div>
       </div>
 
       <span class="divider" aria-hidden="true"></span>
@@ -167,29 +143,18 @@
         <button type="button" class="tool" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><svg aria-hidden="true"><use href="#i-bold"></use></svg></button>
         <button type="button" class="tool" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><svg aria-hidden="true"><use href="#i-italic"></use></svg></button>
         <button type="button" class="tool" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><svg aria-hidden="true"><use href="#i-underline"></use></svg></button>
-        <button type="button" class="tool" data-cmd="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><svg aria-hidden="true"><use href="#i-strike"></use></svg></button>
-        <button type="button" class="tool" id="btnHighlight" title="Highlight selection" aria-label="Highlight"><svg aria-hidden="true"><use href="#i-highlight"></use></svg></button>
-        <button type="button" class="tool" id="btnClear" title="Clear formatting" aria-label="Clear formatting"><svg aria-hidden="true"><use href="#i-clear"></use></svg></button>
       </div>
 
       <span class="divider" aria-hidden="true"></span>
 
       <div class="tool-group">
-        <button type="button" class="tool" data-cmd="formatBlock: h1" title="Heading 1" aria-label="Heading 1"><svg aria-hidden="true"><use href="#i-h1"></use></svg></button>
-        <button type="button" class="tool" data-cmd="formatBlock: h2" title="Heading 2" aria-label="Heading 2"><svg aria-hidden="true"><use href="#i-h2"></use></svg></button>
-        <button type="button" class="tool" data-cmd="formatBlock: h3" title="Heading 3" aria-label="Heading 3"><svg aria-hidden="true"><use href="#i-h3"></use></svg></button>
-        <button type="button" class="tool" data-cmd="formatBlock: p" title="Normal paragraph" aria-label="Normal paragraph"><svg aria-hidden="true"><use href="#i-paragraph"></use></svg></button>
         <button type="button" class="tool" data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list"><svg aria-hidden="true"><use href="#i-list-ul"></use></svg></button>
         <button type="button" class="tool" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list"><svg aria-hidden="true"><use href="#i-list-ol"></use></svg></button>
-        <button type="button" class="tool" data-cmd="formatBlock: blockquote" title="Quote" aria-label="Quote"><svg aria-hidden="true"><use href="#i-quote"></use></svg></button>
-        <button type="button" class="tool" id="btnInlineCode" title="Inline code" aria-label="Inline code"><svg aria-hidden="true"><use href="#i-code"></use></svg></button>
-        <button type="button" class="tool" data-cmd="formatBlock: pre" title="Code block" aria-label="Code block"><svg aria-hidden="true"><use href="#i-pre"></use></svg></button>
       </div>
 
       <span class="divider" aria-hidden="true"></span>
 
       <div class="tool-group">
-        <button type="button" class="tool" id="btnLink" title="Insert link" aria-label="Insert link"><svg aria-hidden="true"><use href="#i-link"></use></svg></button>
         <button type="button" class="tool" data-align="left" title="Align left" aria-label="Align left"><svg aria-hidden="true"><use href="#i-align-left"></use></svg></button>
         <button type="button" class="tool" data-align="center" title="Align centre" aria-label="Align centre"><svg aria-hidden="true"><use href="#i-align-center"></use></svg></button>
         <button type="button" class="tool" data-align="right" title="Align right" aria-label="Align right"><svg aria-hidden="true"><use href="#i-align-right"></use></svg></button>
@@ -272,7 +237,7 @@
       <ol class="guide-list">
         <li><strong>Write</strong> in the main area — it saves on this device as you type.</li>
         <li><strong>Select text</strong>, then use the toolbar buttons to format it.</li>
-        <li>Use <strong>Text</strong> for font colour and <strong>Highlight</strong> for a marker colour.</li>
+        <li>Use the <strong>A</strong> button to change the text colour.</li>
         <li>Open <strong>Export</strong> to copy Markdown, HTML, plain text or BBCode.</li>
         <li>Use <strong>Print</strong> or <strong>Save as PDF</strong> for a paper copy.</li>
         <li>Save a plain or encrypted copy, then bring it back with <strong>Open</strong>.</li>
@@ -283,7 +248,7 @@
       <div class="panel-head">
         <div>
           <h2>About</h2>
-          <p>Seclusa WordPad · v0.1.5</p>
+          <p>Seclusa WordPad · v0.1.6</p>
         </div>
       </div>
       <p class="hint">Private by design: no accounts, no tracking, no analytics, no network calls. Everything stays on your device.</p>
@@ -293,21 +258,12 @@
 </main>
 
 <footer class="app-footer">
-  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.5</span>
+  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.6</span>
   <span class="app-footer-warning">Warning: clearing browser history or site data will delete anything you have not saved to a file.</span>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="fileInput" accept=".txt,.md,.html,.htm,.json,.enc" hidden>
-
-<dialog class="dialog" id="linkDialog">
-  <h2>Insert link</h2>
-  <label class="field"><span>Web address</span><input type="url" id="linkUrl" placeholder="https://example.com" autocomplete="off"></label>
-  <div class="dialog-actions">
-    <button type="button" class="btn" data-close="linkDialog">Cancel</button>
-    <button type="button" class="btn btn-accent" id="btnInsertLink">Insert</button>
-  </div>
-</dialog>
 
 <dialog class="dialog" id="saveDialog">
   <h2>Save plain copy</h2>
