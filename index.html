@@ -6,13 +6,11 @@
   <meta name="description" content="A private, offline writing pad with local saves, encryption, printing and optional formatted export.">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="WordPad">
-  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
   <title>Seclusa WordPad</title>
 
   <script src="static/js/theme-boot.js"></script>
@@ -58,6 +56,7 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 18h14v2H5z"/></symbol>
+  <symbol id="i-caret" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-text-colour" viewBox="0 0 24 24"><path d="M5 18 10 6h1l5 12M7 14h7"/><path d="M4 21h16"/></symbol>
@@ -66,7 +65,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">W</span>
+      <img class="brand-mark" src="static/icons/icon.svg" alt="" width="36" height="36">
       <span class="brand-copy">
         <strong>Seclusa WordPad</strong>
         <small>Private writing · on your device</small>
@@ -79,14 +78,21 @@
     </label>
 
     <div class="top-actions">
-      <button type="button" class="btn icon-text" id="btnOpen" title="Open a saved file"><svg aria-hidden="true"><use href="#i-open"></use></svg><span>Open</span></button>
-      <button type="button" class="btn icon-text" id="btnSave" title="Save a plain copy"><svg aria-hidden="true"><use href="#i-save"></use></svg><span>Save</span></button>
-      <button type="button" class="btn btn-accent icon-text" id="btnEncrypt" title="Save with a passphrase"><svg aria-hidden="true"><use href="#i-lock"></use></svg><span>Save encrypted</span></button>
-      <button type="button" class="btn btn-accent icon-text" id="btnInstall" title="Install this app" hidden><svg aria-hidden="true"><use href="#i-install"></use></svg><span>Install</span></button>
+      <div class="menu">
+        <button type="button" class="btn icon-text" id="btnFile" aria-haspopup="true" aria-expanded="false" aria-controls="fileMenu" title="File"><svg aria-hidden="true"><use href="#i-open"></use></svg><span class="menu-label">File</span><svg class="menu-caret" aria-hidden="true"><use href="#i-caret"></use></svg></button>
+        <div class="menu-list menu-list-left" id="fileMenu" hidden>
+          <button type="button" id="btnOpen"><svg aria-hidden="true"><use href="#i-open"></use></svg>Open…</button>
+          <button type="button" id="btnSave"><svg aria-hidden="true"><use href="#i-save"></use></svg>Save a copy…</button>
+          <button type="button" id="btnEncrypt"><svg aria-hidden="true"><use href="#i-lock"></use></svg>Save encrypted…</button>
+          <span class="menu-sep" aria-hidden="true"></span>
+          <button type="button" id="menuPrint"><svg aria-hidden="true"><use href="#i-print"></use></svg>Print…</button>
+          <button type="button" id="menuPdf"><svg aria-hidden="true"><use href="#i-pdf"></use></svg>Save as PDF…</button>
+        </div>
+      </div>
       <button type="button" class="btn btn-icon" id="btnPanel" aria-expanded="false" aria-controls="sidePanel" title="Export and save panel"><svg aria-hidden="true"><use href="#i-panel"></use></svg></button>
-      <div class="theme-menu">
+      <div class="menu">
         <button type="button" class="btn btn-icon" id="btnTheme" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu" title="Theme"><svg aria-hidden="true"><use href="#i-theme"></use></svg></button>
-        <div class="theme-menu-list" id="themeMenu" hidden>
+        <div class="menu-list" id="themeMenu" hidden>
           <button type="button" data-theme-opt="system">System</button>
           <button type="button" data-theme-opt="light">Light</button>
           <button type="button" data-theme-opt="dark">Dark</button>
@@ -117,6 +123,13 @@
             <option value="5">18</option>
             <option value="6">24</option>
             <option value="7">32</option>
+            <option value="8">40</option>
+            <option value="9">48</option>
+            <option value="10">60</option>
+            <option value="11">72</option>
+            <option value="12">96</option>
+            <option value="13">120</option>
+            <option value="14">144</option>
           </select>
         </label>
         <div class="colour-menu">
@@ -222,6 +235,7 @@
       <div class="panel-actions stack">
         <button type="button" class="btn icon-text" id="btnPrint"><svg aria-hidden="true"><use href="#i-print"></use></svg><span>Print</span></button>
         <button type="button" class="btn icon-text" id="btnPdf"><svg aria-hidden="true"><use href="#i-pdf"></use></svg><span>Save as PDF</span></button>
+        <button type="button" class="btn btn-accent icon-text" id="btnInstall" hidden><svg aria-hidden="true"><use href="#i-install"></use></svg><span>Install app</span></button>
         <button type="button" class="btn danger icon-text" id="btnClearData"><svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Clear all local data</span></button>
       </div>
       <p class="hint">PDF is produced by your browser's print dialog. Choose “Save as PDF” as the destination.</p>
@@ -240,7 +254,7 @@
         <li>Use the <strong>A</strong> button to change the text colour.</li>
         <li>Open <strong>Export</strong> to copy Markdown, HTML, plain text or BBCode.</li>
         <li>Use <strong>Print</strong> or <strong>Save as PDF</strong> for a paper copy.</li>
-        <li>Save a plain or encrypted copy, then bring it back with <strong>Open</strong>.</li>
+        <li>Use the <strong>File</strong> menu to open, save or save an encrypted copy.</li>
       </ol>
     </section>
 
@@ -248,7 +262,7 @@
       <div class="panel-head">
         <div>
           <h2>About</h2>
-          <p>Seclusa WordPad · v0.1.6</p>
+          <p>Seclusa WordPad · v0.1.7</p>
         </div>
       </div>
       <p class="hint">Private by design: no accounts, no tracking, no analytics, no network calls. Everything stays on your device.</p>
@@ -258,7 +272,7 @@
 </main>
 
 <footer class="app-footer">
-  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.6</span>
+  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.7</span>
   <span class="app-footer-warning">Warning: clearing browser history or site data will delete anything you have not saved to a file.</span>
 </footer>
 

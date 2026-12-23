@@ -343,13 +343,15 @@
     toast("Local data cleared.");
   }
 
-  function toggleThemeMenu(force) {
-    var menu = $("themeMenu");
-    var button = $("btnTheme");
+  function toggleMenu(menuId, buttonId, force) {
+    var menu = $(menuId);
     var open = typeof force === "boolean" ? force : menu.hidden;
     menu.hidden = !open;
-    button.setAttribute("aria-expanded", open ? "true" : "false");
+    $(buttonId).setAttribute("aria-expanded", open ? "true" : "false");
   }
+
+  function toggleThemeMenu(force) { toggleMenu("themeMenu", "btnTheme", force); }
+  function toggleFileMenu(force) { toggleMenu("fileMenu", "btnFile", force); }
 
   function togglePanel(force) {
     var panel = $("sidePanel");
@@ -406,10 +408,9 @@
     });
     $("btnInstall").addEventListener("click", function () {
       if (!installEvent) return;
-      var choice = installEvent.prompt();
+      installEvent.prompt();
       installEvent = null;
       $("btnInstall").hidden = true;
-      if (choice && choice.then) choice.then(function () {});
     });
     window.addEventListener("appinstalled", function () {
       installEvent = null;
@@ -433,9 +434,7 @@
       button.setAttribute("aria-label", option.text);
       button.addEventListener("click", function () {
         select.value = this.getAttribute("data-" + key);
-        var change = document.createEvent("HTMLEvents");
-        change.initEvent("change", true, true);
-        select.dispatchEvent(change);
+        select.dispatchEvent(new Event("change", { bubbles: true }));
       });
       holder.appendChild(button);
       buttons.push(button);
@@ -530,7 +529,20 @@
     $("btnRedo").addEventListener("click", function () { Editor.redo(); });
 
 
-    $("btnTheme").addEventListener("click", function () { toggleThemeMenu(); });
+    $("btnTheme").addEventListener("click", function () {
+      toggleFileMenu(false);
+      toggleThemeMenu();
+    });
+    $("btnFile").addEventListener("click", function () {
+      toggleThemeMenu(false);
+      toggleFileMenu();
+    });
+    var fileItems = $("fileMenu").querySelectorAll("button");
+    for (var f = 0; f < fileItems.length; f++) {
+      fileItems[f].addEventListener("click", function () { toggleFileMenu(false); });
+    }
+    $("menuPrint").addEventListener("click", function () { $("btnPrint").click(); });
+    $("menuPdf").addEventListener("click", function () { $("btnPdf").click(); });
     var options = document.querySelectorAll("[data-theme-opt]");
     for (var k = 0; k < options.length; k++) {
       options[k].addEventListener("click", function () {
@@ -540,6 +552,7 @@
     }
     document.addEventListener("click", function (event) {
       if (!$("themeMenu").contains(event.target) && !$("btnTheme").contains(event.target)) toggleThemeMenu(false);
+      if (!$("fileMenu").contains(event.target) && !$("btnFile").contains(event.target)) toggleFileMenu(false);
       if (!$("textColourMenu").contains(event.target) && !$("btnTextColour").contains(event.target)) closeColourMenus();
     });
 
@@ -646,6 +659,7 @@
         closeColourMenus();
         if ($("sidePanel").classList.contains("open")) togglePanel(false);
         else if (!$("themeMenu").hidden) toggleThemeMenu(false);
+        else if (!$("fileMenu").hidden) toggleFileMenu(false);
         return;
       }
       var mod = event.ctrlKey || event.metaKey;

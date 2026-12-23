@@ -251,6 +251,23 @@
     }
 
     var range = sel.getRangeAt(0);
+    var keys = Object.keys(want);
+    var host = !range.collapsed && keys.length ? closest(range.commonAncestorContainer, function (node) {
+      if (node.tagName.toLowerCase() !== tag) return false;
+      for (var k = 0; k < keys.length; k++) if (!node.hasAttribute(keys[k])) return false;
+      return true;
+    }) : null;
+    if (host && range.toString() === host.textContent) {
+      /* The selection is the whole formatted run: change it in place instead of nesting. */
+      for (var h = 0; h < keys.length; h++) {
+        host.setAttribute(keys[h], want[keys[h]]);
+        var nested = host.querySelectorAll("[" + keys[h] + "]");
+        for (var q = 0; q < nested.length; q++) nested[q].removeAttribute(keys[h]);
+      }
+      selectNodeContents(host);
+      commit();
+      return;
+    }
     if (range.collapsed) {
       var marker = document.createTextNode("\u200b");
       element.appendChild(marker);
@@ -263,6 +280,12 @@
       sel.addRange(caret);
     } else {
       var fragment = range.extractContents();
+      /* An inner wrapper would win over the new one, so the new value replaces it. */
+      for (var name in want) {
+        if (!Object.prototype.hasOwnProperty.call(want, name)) continue;
+        var stale = fragment.querySelectorAll("[" + name + "]");
+        for (var n = 0; n < stale.length; n++) stale[n].removeAttribute(name);
+      }
       element.appendChild(fragment);
       range.insertNode(element);
       selectNodeContents(element);
@@ -430,7 +453,6 @@
   window.WordEditor = {
     init: init,
     getHtml: getHtml,
-    setHtml: setHtml,
     reset: reset,
     exec: exec,
     wrap: wrap,

@@ -167,7 +167,6 @@
   window.WordCrypto = {
     encrypt: encrypt,
     decrypt: decrypt,
-    isAvailable: isAvailable,
-    iterations: ITERATIONS
+    isAvailable: isAvailable
   };
 })();

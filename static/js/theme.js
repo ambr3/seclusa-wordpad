@@ -19,17 +19,16 @@
   }
 
   function apply(value) {
-    document.documentElement.setAttribute("data-theme", resolve(value));
+    var resolved = resolve(value);
+    document.documentElement.setAttribute("data-theme", resolved);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0a0a" : "#ffffff");
   }
 
   function set(value) {
     mode = value === "light" || value === "dark" ? value : "system";
     Store.setTheme(mode);
     apply(mode);
-    return mode;
-  }
-
-  function current() {
     return mode;
   }
 
@@ -52,10 +51,7 @@
   }
 
   window.WordTheme = {
-    resolve: resolve,
-    apply: apply,
     set: set,
-    current: current,
     init: init
   };
 })();

@@ -5,7 +5,7 @@
  * this app because the Cache API is origin-wide: a shared prefix would let one
  * app delete another app's shell on activate.
  */
-const VERSION = "0.1.6";
+const VERSION = "0.1.7";
 const CACHE_PREFIX = "seclusa-wordpad-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -87,7 +87,8 @@ self.addEventListener("fetch", (event) => {
   if (!request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith(
-    fetch(request)
+    // no-cache: revalidate with the server so an HTTP-cached old file never wins over a fresh one.
+    fetch(request, { cache: "no-cache" })
       .then((response) => {
         if (
           response &&

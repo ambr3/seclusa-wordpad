@@ -4,10 +4,10 @@ A private, offline-first writing pad. Everything stays on your device.
 
 ## What it does
 
-- **Write & format** — fonts, sizes, text and highlight colours, headings, lists, quotes, code, links, alignment, undo/redo.
+- **Write & format** — font, size (10–144), text colour, bold / italic / underline, lists, alignment, undo/redo.
+- **Save & open** — a File menu for `.txt`, `.md`, `.html`, `.json`, or encrypted `.enc` (AES-256-GCM, passphrase never stored, no recovery).
 - **Export** — copy or download as Markdown, HTML, plain text or BBCode.
-- **Save & open** — `.txt`, `.md`, `.html`, `.json`, or encrypted `.enc` (AES-256-GCM, passphrase never stored, no recovery).
-- **Print / PDF** — print or save as PDF through your browser's print dialog.
+- **Print / PDF** — portrait by default, through your browser's print dialog.
 - **Offline PWA** — installs to your home screen and works without a connection.
 
 ## Privacy

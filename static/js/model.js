@@ -21,6 +21,9 @@
     title: 1, head: 1, noscript: 1, template: 1
   };
 
+  /* data-size index -> px; index 0 is unused so the values stay 1-based. */
+  var SIZE_PX = [0, 10, 12, 14, 16, 18, 24, 32, 40, 48, 60, 72, 96, 120, 144];
+
   var INLINE = {
     strong: 1, em: 1, u: 1, s: 1, mark: 1, code: 1, a: 1, span: 1, br: 1
   };
@@ -148,13 +151,11 @@
     var px = /(\d+(?:\.\d+)?)\s*px/i.exec(value);
     if (px) {
       var n = parseFloat(px[1]);
-      if (n <= 13) return "1";
-      if (n <= 15) return "2";
-      if (n <= 18) return "3";
-      if (n <= 24) return "4";
-      if (n <= 32) return "5";
-      if (n <= 48) return "6";
-      return "7";
+      var best = 1;
+      for (var i = 1; i < SIZE_PX.length; i++) {
+        if (Math.abs(SIZE_PX[i] - n) < Math.abs(SIZE_PX[best] - n)) best = i;
+      }
+      return String(best);
     }
     var pt = /(\d+(?:\.\d+)?)\s*pt/i.exec(value);
     if (pt) return sizeFromStyle(parseFloat(pt[1]) * 1.333 + "px");
@@ -177,7 +178,7 @@
     if (fg) out["data-fg"] = fg;
     var font = FONTS[attrs["data-font"]] ? attrs["data-font"] : null;
     if (font) out["data-font"] = font;
-    var size = /^[1-7]$/.test(attrs["data-size"] || "") ? attrs["data-size"] : null;
+    var size = SIZE_PX[attrs["data-size"]] && /^\d+$/.test(attrs["data-size"]) ? attrs["data-size"] : null;
     if (size) out["data-size"] = size;
     return out;
   }
@@ -627,12 +628,7 @@
     titleFromHtml: titleFromHtml,
     stats: stats,
     escapeText: escapeText,
-    safeUrl: safeUrl,
-    normalizeColour: normalizeColour,
-    normalizeHex: normalizeHex,
-    Fonts: FONTS,
-    Aligns: ALIGNS,
-    Colours: COLOURS,
-    Tones: TONES
+    SizePx: SIZE_PX,
+    Colours: COLOURS
   };
 })();
