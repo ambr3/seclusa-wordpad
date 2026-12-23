@@ -8,16 +8,19 @@
 (function () {
   "use strict";
 
-  var KEY_DOC = "swp.doc";
-  var KEY_SETTINGS = "swp.settings";
-  var KEY_THEME = "swp.theme";
+  var KEY_DOC = "wordpad.doc";
+  var KEY_SETTINGS = "wordpad.settings";
+  var KEY_THEME = "wordpad.theme";
+
+  /* Keys used before v0.1.8; moved to the app-slug keys on first load. */
+  var LEGACY = { "swp.doc": KEY_DOC, "swp.settings": KEY_SETTINGS, "swp.theme": KEY_THEME };
 
   var memory = Object.create(null);
 
   function backing() {
     try {
       var ls = window.localStorage;
-      var probe = "__swp_probe__";
+      var probe = "__wordpad_probe__";
       ls.setItem(probe, "1");
       ls.removeItem(probe);
       return ls;
@@ -27,6 +30,21 @@
   }
 
   var store = backing();
+  migrate();
+
+  function migrate() {
+    if (!store) return;
+    try {
+      for (var old in LEGACY) {
+        var value = store.getItem(old);
+        if (value === null) continue;
+        if (store.getItem(LEGACY[old]) === null) store.setItem(LEGACY[old], value);
+        store.removeItem(old);
+      }
+    } catch (err) {
+      /* keep the old keys; they are read again next time */
+    }
+  }
 
   function readRaw(key) {
     try {
@@ -149,6 +167,7 @@
     removeRaw(KEY_DOC);
     removeRaw(KEY_SETTINGS);
     removeRaw(KEY_THEME);
+    for (var old in LEGACY) removeRaw(old);
   }
 
   window.WordStore = {

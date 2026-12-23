@@ -57,6 +57,22 @@
 
   var TONES = { yellow: 1, green: 1, blue: 1, pink: 1, none: 1 };
 
+  /* <font size="1".."7"> in px, as browsers render them. */
+  var LEGACY_PX = [0, 10, 13, 16, 18, 24, 32, 48];
+  var MAX_DEPTH = 200;
+
+  var NAMED = {
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+    lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d",
+    ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", bull: "\u2022", middot: "\u00b7",
+    copy: "\u00a9", reg: "\u00ae", trade: "\u2122", deg: "\u00b0",
+    pound: "\u00a3", euro: "\u20ac", cent: "\u00a2", times: "\u00d7", divide: "\u00f7"
+  };
+
+  function has(map, key) {
+    return typeof key === "string" && Object.prototype.hasOwnProperty.call(map, key);
+  }
+
   // ------------------------------------------------------------------ helpers
 
   function escapeText(value) {
@@ -70,14 +86,9 @@
 
   function decodeEntities(value) {
     return String(value)
-      .replace(/&(amp|lt|gt|quot|apos|nbsp);/gi, function (all, name) {
+      .replace(/&([a-z]+);/gi, function (all, name) {
         var key = name.toLowerCase();
-        if (key === "amp") return "&";
-        if (key === "lt") return "<";
-        if (key === "gt") return ">";
-        if (key === "quot") return '"';
-        if (key === "apos") return "'";
-        return "\u00a0";
+        return has(NAMED, key) ? NAMED[key] : all;
       })
       .replace(/&#x([0-9a-f]+);/gi, function (all, hex) {
         var code = parseInt(hex, 16);
@@ -96,7 +107,7 @@
   function normalizeColour(value) {
     if (typeof value !== "string") return null;
     var key = value.trim().toLowerCase();
-    if (COLOURS[key]) return key;
+    if (has(COLOURS, key)) return key;
 
     var match = /^#([0-9a-f]{6})$/i.exec(key);
     if (!match) return null;
@@ -160,7 +171,7 @@
     var pt = /(\d+(?:\.\d+)?)\s*pt/i.exec(value);
     if (pt) return sizeFromStyle(parseFloat(pt[1]) * 1.333 + "px");
     var plain = /^([1-7])$/.exec(value.trim());
-    return plain ? plain[1] : null;
+    return plain ? sizeFromStyle(LEGACY_PX[plain[1]] + "px") : null;
   }
 
   function fontFromStyle(value) {
@@ -176,7 +187,7 @@
     var out = Object.create(null);
     var fg = normalizeColour(attrs["data-fg"] || attrs["data-color"]);
     if (fg) out["data-fg"] = fg;
-    var font = FONTS[attrs["data-font"]] ? attrs["data-font"] : null;
+    var font = has(FONTS, attrs["data-font"]) ? attrs["data-font"] : null;
     if (font) out["data-font"] = font;
     var size = SIZE_PX[attrs["data-size"]] && /^\d+$/.test(attrs["data-size"]) ? attrs["data-size"] : null;
     if (size) out["data-size"] = size;
@@ -196,12 +207,12 @@
 
   function readAlign(attrs) {
     var value = (attrs["data-align"] || "").toLowerCase();
-    return ALIGNS[value] ? { "data-align": value } : Object.create(null);
+    return has(ALIGNS, value) ? { "data-align": value } : Object.create(null);
   }
 
   function readTone(attrs) {
     var value = (attrs["data-tone"] || "").toLowerCase();
-    return TONES[value] ? { "data-tone": value } : Object.create(null);
+    return has(TONES, value) ? { "data-tone": value } : Object.create(null);
   }
 
   // ---------------------------------------------------------------- tokenizer
@@ -321,6 +332,7 @@
   function build(tokens) {
     var root = { type: "root", children: [] };
     var stack = [{ node: root, closeName: "#root", mode: "keep" }];
+    var openCount = Object.create(null);
     var remainingClose = Object.create(null);
     for (var c = 0; c < tokens.length; c++) {
       if (tokens[c].type === "close" && DROP[tokens[c].name]) {
@@ -332,12 +344,22 @@
       return stack[stack.length - 1].node;
     }
 
+    function push(frame) {
+      stack.push(frame);
+      openCount[frame.closeName] = (openCount[frame.closeName] || 0) + 1;
+    }
+
+    function pop() {
+      openCount[stack.pop().closeName]--;
+    }
+
+    /* openCount keeps a close tag with no matching open from scanning the whole stack. */
     function popTo(name) {
-      for (var i = stack.length - 1; i > 0; i--) {
-        if (stack[i].closeName === name) {
-          stack.length = i;
-          return true;
-        }
+      if (!openCount[name]) return false;
+      while (stack.length > 1) {
+        var frame = stack[stack.length - 1];
+        pop();
+        if (frame.closeName === name) return true;
       }
       return false;
     }
@@ -355,7 +377,7 @@
       }
 
       if (token.type === "open" && DROP_BREAK[token.name]) {
-        while (stack.length > 1 && stack[stack.length - 1].mode === "drop-until-block") stack.pop();
+        while (stack.length > 1 && stack[stack.length - 1].mode === "drop-until-block") pop();
       }
 
       if (token.type === "close") {
@@ -373,14 +395,14 @@
         if (token.selfClose) continue;
         /* With no matching close, drop up to the next block, not the whole file. */
         var mode = remainingClose[token.name] > 0 ? "drop" : "drop-until-block";
-        stack.push({ node: null, closeName: token.name, mode: mode });
+        push({ node: null, closeName: token.name, mode: mode });
         continue;
       }
 
+      if (stack.length > MAX_DEPTH || token.selfClose && !mapTag(token.name, token.attrs)) continue;
       var mapped = mapTag(token.name, token.attrs);
       if (!mapped) {
-        stack.push({ node: current(), closeName: token.name, mode: "unwrap" });
-        if (token.selfClose) stack.pop();
+        push({ node: current(), closeName: token.name, mode: "unwrap" });
         continue;
       }
 
@@ -391,8 +413,7 @@
         children: []
       };
       if (current()) current().children.push(element);
-      stack.push({ node: element, closeName: token.name, mode: "keep" });
-      if (token.selfClose) stack.pop();
+      if (!token.selfClose) push({ node: element, closeName: token.name, mode: "keep" });
     }
 
     return root;
@@ -506,7 +527,11 @@
     var wrapped = [];
     var pending = [];
     function flush() {
-      if (!pending.length) return;
+      var blank = pending.every(function (n) { return n.type === "text" && !n.text.trim(); });
+      if (blank) {
+        pending = [];
+        return;
+      }
       wrapped.push({ type: "element", tag: "p", attrs: Object.create(null), children: pending });
       pending = [];
     }
@@ -609,7 +634,7 @@
   }
 
   function titleFromHtml(html) {
-    var match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html || ""));
+    var match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html || "").slice(0, 65536));
     return match ? decodeEntities(match[1]).trim() : "";
   }
 

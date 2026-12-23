@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="WordPad">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
   <title>Seclusa WordPad</title>
 
   <script src="static/js/theme-boot.js"></script>
@@ -79,7 +79,7 @@
 
     <div class="top-actions">
       <div class="menu">
-        <button type="button" class="btn icon-text" id="btnFile" aria-haspopup="true" aria-expanded="false" aria-controls="fileMenu" title="File"><svg aria-hidden="true"><use href="#i-open"></use></svg><span class="menu-label">File</span><svg class="menu-caret" aria-hidden="true"><use href="#i-caret"></use></svg></button>
+        <button type="button" class="btn icon-text" id="btnFile" aria-expanded="false" aria-controls="fileMenu" title="File"><svg aria-hidden="true"><use href="#i-open"></use></svg><span class="menu-label">File</span><svg class="menu-caret" aria-hidden="true"><use href="#i-caret"></use></svg></button>
         <div class="menu-list menu-list-left" id="fileMenu" hidden>
           <button type="button" id="btnOpen"><svg aria-hidden="true"><use href="#i-open"></use></svg>Open…</button>
           <button type="button" id="btnSave"><svg aria-hidden="true"><use href="#i-save"></use></svg>Save a copy…</button>
@@ -87,11 +87,13 @@
           <span class="menu-sep" aria-hidden="true"></span>
           <button type="button" id="menuPrint"><svg aria-hidden="true"><use href="#i-print"></use></svg>Print…</button>
           <button type="button" id="menuPdf"><svg aria-hidden="true"><use href="#i-pdf"></use></svg>Save as PDF…</button>
+          <span class="menu-sep" aria-hidden="true"></span>
+          <button type="button" class="menu-danger" id="menuClearData"><svg aria-hidden="true"><use href="#i-trash"></use></svg>Clear all local data…</button>
         </div>
       </div>
       <button type="button" class="btn btn-icon" id="btnPanel" aria-expanded="false" aria-controls="sidePanel" title="Export and save panel"><svg aria-hidden="true"><use href="#i-panel"></use></svg></button>
       <div class="menu">
-        <button type="button" class="btn btn-icon" id="btnTheme" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu" title="Theme"><svg aria-hidden="true"><use href="#i-theme"></use></svg></button>
+        <button type="button" class="btn btn-icon" id="btnTheme" aria-expanded="false" aria-controls="themeMenu" title="Theme"><svg aria-hidden="true"><use href="#i-theme"></use></svg></button>
         <div class="menu-list" id="themeMenu" hidden>
           <button type="button" data-theme-opt="system">System</button>
           <button type="button" data-theme-opt="light">Light</button>
@@ -133,12 +135,12 @@
           </select>
         </label>
         <div class="colour-menu">
-          <button type="button" class="tool" id="btnTextColour" aria-haspopup="true" aria-expanded="false" aria-controls="textColourMenu" aria-label="Text colour" title="Text colour"><svg aria-hidden="true"><use href="#i-text-colour"></use></svg></button>
+          <button type="button" class="tool" id="btnTextColour" aria-expanded="false" aria-controls="textColourMenu" aria-label="Text colour" title="Text colour"><svg aria-hidden="true"><use href="#i-text-colour"></use></svg></button>
           <div class="colour-popover" id="textColourMenu" hidden>
             <span class="popover-title">Text colour</span>
             <div class="swatches" id="textSwatches" role="group" aria-label="Text colour"></div>
           </div>
-          <select id="colourSelect" class="sr-only" tabindex="-1" aria-label="Text colour">
+          <select id="colourSelect" class="sr-only" tabindex="-1" aria-hidden="true">
             <option value="ink">Ink</option>
             <option value="slate">Slate</option>
             <option value="red">Red</option>
@@ -185,6 +187,7 @@
 
     <footer class="statusbar">
       <span class="save-state"><span class="dot" id="saveDot"></span><span id="saveState">Saved locally</span></span>
+      <span class="save-warning">Warning: clearing browser history or site data will delete anything you have not saved to a file.</span>
       <span class="spacer"></span>
       <span id="statWords">0 words</span>
       <span id="statChars">0 characters</span>
@@ -215,7 +218,7 @@
           <option value="text">Plain text</option>
           <option value="bbcode">BBCode (forums)</option>
         </select>
-        <label class="check"><input type="checkbox" id="extendedTags"> Extended tags</label>
+        <label class="check" id="extendedTagsField"><input type="checkbox" id="extendedTags"> Extended tags</label>
       </div>
       <textarea id="forumCode" class="code-out" readonly spellcheck="false" aria-label="Generated export output"></textarea>
       <div class="panel-actions">
@@ -262,25 +265,24 @@
       <div class="panel-head">
         <div>
           <h2>About</h2>
-          <p>Seclusa WordPad · v0.1.7</p>
+          <p>Seclusa WordPad · v0.1.8</p>
         </div>
       </div>
-      <p class="hint">Private by design: no accounts, no tracking, no analytics, no network calls. Everything stays on your device.</p>
+      <p class="hint">Private by design: no accounts, no tracking, no analytics, no third-party network calls. Everything stays on your device.</p>
       <p class="hint">GPL-3.0 licensed. Made with ❤️ 🇬🇧.</p>
     </section>
   </aside>
 </main>
 
 <footer class="app-footer">
-  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.7</span>
-  <span class="app-footer-warning">Warning: clearing browser history or site data will delete anything you have not saved to a file.</span>
+  <span>Made with ❤️ 🇬🇧 · GPL-3.0 · v0.1.8</span>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="fileInput" accept=".txt,.md,.html,.htm,.json,.enc" hidden>
 
-<dialog class="dialog" id="saveDialog">
-  <h2>Save plain copy</h2>
+<dialog class="dialog" id="saveDialog" aria-labelledby="saveTitle">
+  <h2 id="saveTitle">Save plain copy</h2>
   <label class="field"><span>Format</span>
     <select id="saveFormat" class="control select">
       <option value="txt">Plain text (.txt)</option>
@@ -295,9 +297,9 @@
   </div>
 </dialog>
 
-<dialog class="dialog" id="encryptDialog">
-  <h2>Save encrypted</h2>
-  <p class="dialog-note">AES-256-GCM with a passphrase-derived key. Nobody can recover the file without the passphrase, including us.</p>
+<dialog class="dialog" id="encryptDialog" aria-labelledby="encryptTitle">
+  <h2 id="encryptTitle">Save encrypted</h2>
+  <p class="dialog-note">AES-256-GCM with a passphrase-derived key. Nobody can recover the file without the passphrase, including us. The working copy in this browser stays unencrypted until you clear local data.</p>
   <label class="field"><span>Passphrase</span><input type="password" id="passInput" autocomplete="new-password" minlength="10"></label>
   <label class="field"><span>Confirm passphrase</span><input type="password" id="passConfirm" autocomplete="new-password" minlength="10"></label>
   <label class="check"><input type="checkbox" id="passReveal"> Show passphrase</label>
@@ -308,8 +310,8 @@
   </div>
 </dialog>
 
-<dialog class="dialog" id="decryptDialog">
-  <h2>Open encrypted file</h2>
+<dialog class="dialog" id="decryptDialog" aria-labelledby="decryptTitle">
+  <h2 id="decryptTitle">Open encrypted file</h2>
   <p class="dialog-note" id="decryptName">Enter the passphrase for this file.</p>
   <label class="field"><span>Passphrase</span><input type="password" id="decryptPass" autocomplete="off"></label>
   <label class="check"><input type="checkbox" id="decryptReveal"> Show passphrase</label>
@@ -319,7 +321,7 @@
   </div>
 </dialog>
 
-<dialog class="dialog" id="confirmDialog">
+<dialog class="dialog" id="confirmDialog" aria-labelledby="confirmTitle">
   <h2 id="confirmTitle">Are you sure?</h2>
   <p class="dialog-note" id="confirmMessage"></p>
   <div class="dialog-actions">

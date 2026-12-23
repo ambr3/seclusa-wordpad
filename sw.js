@@ -5,7 +5,7 @@
  * this app because the Cache API is origin-wide: a shared prefix would let one
  * app delete another app's shell on activate.
  */
-const VERSION = "0.1.7";
+const VERSION = "0.1.8";
 const CACHE_PREFIX = "seclusa-wordpad-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 
@@ -28,6 +28,19 @@ const PRECACHE = [
   "./static/icons/icon-512.png",
   "./static/icons/icon-maskable-512.png"
 ];
+
+const NETWORK_TIMEOUT_MS = 4000;
+const TIMEOUT = new Error("network timeout");
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(TIMEOUT), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
 
 function cacheable(url) {
   return url.search === "" || /^\?v=[0-9][\d.]*$/.test(url.search);
@@ -86,28 +99,37 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!request.url.startsWith(self.registration.scope)) return;
 
-  event.respondWith(
-    // no-cache: revalidate with the server so an HTTP-cached old file never wins over a fresh one.
-    fetch(request, { cache: "no-cache" })
-      .then((response) => {
-        if (
-          response &&
-          response.status === 200 &&
-          cacheable(url) &&
-          (request.mode === "navigate" || response.type === "basic")
-        ) {
-          const copy = response.clone();
-          event.waitUntil(
-            caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {})
-          );
-        }
-        return response;
-      })
-      .catch(async () => {
-        if (request.mode === "navigate") return cachedShell(request);
-        const cache = await caches.open(CACHE);
-        const hit = await cache.match(request);
-        return hit || Response.error();
-      })
-  );
+  let store = Promise.resolve();
+  // no-cache: revalidate with the server so an HTTP-cached old file never wins over a fresh one.
+  const network = fetch(request, { cache: "no-cache" }).then((response) => {
+    if (
+      response &&
+      response.status === 200 &&
+      cacheable(url) &&
+      (request.mode === "navigate" || response.type === "basic")
+    ) {
+      const copy = response.clone();
+      store = caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
+    }
+    return response;
+  });
+  event.waitUntil(network.then(() => store, () => {}));
+
+  const offline = async () => {
+    if (request.mode === "navigate") return cachedShell(request);
+    const hit = await (await caches.open(CACHE)).match(request);
+    return hit || Response.error();
+  };
+
+  // A stalled network (lie-fi) falls back to the cached copy instead of hanging.
+  const slow = async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
+    return hit || network.catch(offline);
+  };
+
+  event.respondWith(withTimeout(network, NETWORK_TIMEOUT_MS).then(
+    (response) => response,
+    (error) => (error === TIMEOUT ? slow() : offline())
+  ));
 });

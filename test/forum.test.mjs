@@ -65,3 +65,8 @@ test("extension mapping is stable", () => {
   assert.equal(Forum.extension("markdown"), "md");
   assert.equal(Forum.extension("html"), "html");
 });
+
+test("Markdown escapes the user's own * _ [ ] ` characters", () => {
+  const md = Forum.render("<p>2*3 = a_b [x] `y`</p>", "markdown", {});
+  assert.equal(md.trim(), "2\\*3 = a\\_b \\[x\\] \\`y\\`");
+});

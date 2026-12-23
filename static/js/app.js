@@ -30,6 +30,9 @@
 
   function toast(message) {
     var node = $("toast");
+    /* An open modal dialog covers the page, so the toast has to live inside it. */
+    var host = document.querySelector("dialog[open]") || document.body;
+    if (node.parentNode !== host) host.appendChild(node);
     node.textContent = message;
     node.hidden = false;
     window.clearTimeout(toastTimer);
@@ -95,6 +98,7 @@
     saveState(true);
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(function () {
+      saveTimer = null;
       var ok = Store.setDocument({
         title: documentTitle(),
         html: currentHtml(),
@@ -104,13 +108,20 @@
     }, 450);
   }
 
+  function flushSave() {
+    if (!saveTimer) return;
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+    saveResult(Store.setDocument({ title: documentTitle(), html: currentHtml(), updated: Date.now() }));
+  }
+
   function forumHint() {
     if (settings.forumFormat === "html") return "Canonical HTML, with only the tags WordPad supports.";
-    if (settings.forumFormat === "markdown") return "Markdown uses raw HTML for underline, highlight and custom fonts.";
+    if (settings.forumFormat === "markdown") return "Markdown uses raw HTML for underline, colours, sizes and fonts.";
     if (settings.forumFormat === "text") return "Plain text keeps the words and drops all formatting.";
     return settings.extendedTags
-      ? "BBCode for forums. Extended tags add font, size, colour, highlight and alignment; many forums strip them."
-      : "BBCode for forums: bold, italic, underline, strike, lists, quotes, links and code.";
+      ? "BBCode for forums. Extended tags add font, size, colour and alignment; many forums strip them."
+      : "BBCode for forums: bold, italic, underline and lists.";
   }
 
   function renderForum() {
@@ -118,6 +129,11 @@
       extended: settings.extendedTags
     });
     $("forumHint").textContent = forumHint();
+    $("extendedTagsField").hidden = settings.forumFormat !== "bbcode";
+  }
+
+  function panelOpen() {
+    return $("sidePanel").classList.contains("open");
   }
 
   function syncHistoryButtons() {
@@ -126,12 +142,13 @@
   }
 
   function onEditorChange() {
-    var stats = Model.stats(Model.parse(currentHtml()));
+    var stats = Model.stats(Model.parse($("editor").innerHTML));
     $("statWords").textContent = stats.words + (stats.words === 1 ? " word" : " words");
     $("statChars").textContent = stats.characters + (stats.characters === 1 ? " character" : " characters");
     $("statRead").textContent = stats.minutes + " min read";
+    $("editor").classList.toggle("is-empty", !stats.characters && !$("editor").querySelector("li, h1, h2, h3, blockquote, pre"));
     syncHistoryButtons();
-    renderForum();
+    if (panelOpen()) renderForum();
     autosave();
   }
 
@@ -163,15 +180,16 @@
       area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      try { document.execCommand("copy"); } catch (err) { /* nothing else to try */ }
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { /* nothing else to try */ }
       area.remove();
+      return ok;
     }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(fallback);
+      return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
     }
-    fallback();
-    return Promise.resolve();
+    return Promise.resolve(fallback());
   }
 
   function applyPayload(object, label) {
@@ -226,6 +244,13 @@
     return "Fair passphrase — longer is better.";
   }
 
+  /* The encrypted file's name must not reveal the (encrypted) title. */
+  function neutralName() {
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "wordpad-" + now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  }
+
   function encryptSave() {
     if (!Crypto.isAvailable()) {
       toast("Encryption needs a secure browser context (HTTPS or localhost).");
@@ -243,7 +268,7 @@
 
     $("btnConfirmEncrypt").disabled = true;
     Crypto.encrypt(payload(), pass).then(function (bytes) {
-      download(filename(documentTitle(), "enc"), bytes, "application/octet-stream");
+      download(filename(neutralName(), "enc"), bytes, "application/octet-stream");
       $("passInput").value = "";
       $("passConfirm").value = "";
       $("passStrength").textContent = "Use at least 10 characters.";
@@ -314,13 +339,12 @@
     $("btnConfirmDecrypt").disabled = true;
 
     Crypto.decrypt(pendingFile.buffer, pass).then(function (object) {
-      applyPayload(object, "Encrypted document");
-      pendingFile = null;
-      $("decryptPass").value = "";
       closeDialog("decryptDialog");
+      applyPayload(object, "Encrypted document");
     }).catch(function (error) {
       if (error && error.code === "bad-passphrase") toast("Wrong passphrase.");
       else if (error && error.code === "unsupported-version") toast("This file uses a newer format.");
+      else if (error && error.message === "import-too-large") toast("That file is too large to open.");
       else toast("That is not a valid encrypted WordPad file.");
     }).then(function () {
       $("btnConfirmDecrypt").disabled = false;
@@ -330,6 +354,7 @@
   function clearLocalData() {
     Store.clearAll();
     Theme.set("system");
+    syncThemeOptions();
     settings = Store.getSettings();
     $("forumFormat").value = settings.forumFormat;
     $("extendedTags").checked = settings.extendedTags;
@@ -351,6 +376,14 @@
   }
 
   function toggleThemeMenu(force) { toggleMenu("themeMenu", "btnTheme", force); }
+
+  function syncThemeOptions() {
+    var mode = Store.getTheme();
+    var options = document.querySelectorAll("[data-theme-opt]");
+    for (var i = 0; i < options.length; i++) {
+      options[i].setAttribute("aria-pressed", options[i].getAttribute("data-theme-opt") === mode ? "true" : "false");
+    }
+  }
   function toggleFileMenu(force) { toggleMenu("fileMenu", "btnFile", force); }
 
   function togglePanel(force) {
@@ -361,6 +394,7 @@
     panel.setAttribute("aria-hidden", open ? "false" : "true");
     button.setAttribute("aria-expanded", open ? "true" : "false");
     $("panelBackdrop").hidden = !open;
+    if (open) renderForum();
     (open ? $("btnPanelClose") : button).focus();
   }
 
@@ -507,13 +541,13 @@
     }
 
     $("fontSelect").addEventListener("change", function () {
-      Editor.wrap("span", { "data-font": this.value }, true);
+      Editor.wrap("span", { "data-font": this.value });
     });
     $("sizeSelect").addEventListener("change", function () {
-      Editor.wrap("span", { "data-size": this.value }, true);
+      Editor.wrap("span", { "data-size": this.value });
     });
     $("colourSelect").addEventListener("change", function () {
-      Editor.wrap("span", { "data-fg": this.value }, true);
+      Editor.wrap("span", { "data-fg": this.value });
       syncSwatches();
     });
 
@@ -543,10 +577,12 @@
     }
     $("menuPrint").addEventListener("click", function () { $("btnPrint").click(); });
     $("menuPdf").addEventListener("click", function () { $("btnPdf").click(); });
+    $("menuClearData").addEventListener("click", function () { $("btnClearData").click(); });
     var options = document.querySelectorAll("[data-theme-opt]");
     for (var k = 0; k < options.length; k++) {
       options[k].addEventListener("click", function () {
         Theme.set(this.getAttribute("data-theme-opt"));
+        syncThemeOptions();
         toggleThemeMenu(false);
       });
     }
@@ -563,6 +599,9 @@
     $("panelBackdrop").addEventListener("click", function () { togglePanel(false); });
 
     $("docTitle").addEventListener("input", autosave);
+    $("editor").addEventListener("wordpad:truncated", function () {
+      toast("Only the first 200,000 characters were pasted.");
+    });
 
     $("forumFormat").addEventListener("change", function () {
       settings = Store.setSettings({ forumFormat: this.value });
@@ -574,7 +613,7 @@
     });
 
     $("btnCopyForum").addEventListener("click", function () {
-      copyText($("forumCode").value).then(function () { toast("Output copied."); });
+      copyText($("forumCode").value).then(function (ok) { toast(ok ? "Output copied." : "Could not copy — select the text and copy it."); });
     });
     $("btnDownloadForum").addEventListener("click", function () {
       var ext = Forum.extension(settings.forumFormat);
@@ -589,8 +628,8 @@
 
     $("btnSave").addEventListener("click", function () { openDialog("saveDialog"); });
     $("btnConfirmSave").addEventListener("click", function () {
-      savePlain($("saveFormat").value);
       closeDialog("saveDialog");
+      savePlain($("saveFormat").value);
     });
 
     $("btnEncrypt").addEventListener("click", function () {
@@ -610,6 +649,20 @@
       $("passConfirm").type = type;
     });
     $("btnConfirmEncrypt").addEventListener("click", encryptSave);
+    $("encryptDialog").addEventListener("close", function () {
+      $("passInput").value = "";
+      $("passConfirm").value = "";
+      $("passReveal").checked = false;
+      $("passInput").type = "password";
+      $("passConfirm").type = "password";
+      $("passStrength").textContent = "Use at least 10 characters.";
+    });
+    $("decryptDialog").addEventListener("close", function () {
+      pendingFile = null;
+      $("decryptPass").value = "";
+      $("decryptReveal").checked = false;
+      $("decryptPass").type = "password";
+    });
 
     $("btnOpen").addEventListener("click", function () {
       if (!Model.toText(Model.parse(currentHtml()))) {
@@ -656,12 +709,20 @@
 
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
+        if (document.querySelector("dialog[open]")) return;
         closeColourMenus();
-        if ($("sidePanel").classList.contains("open")) togglePanel(false);
-        else if (!$("themeMenu").hidden) toggleThemeMenu(false);
-        else if (!$("fileMenu").hidden) toggleFileMenu(false);
+        if (!$("themeMenu").hidden) {
+          toggleThemeMenu(false);
+          $("btnTheme").focus();
+        } else if (!$("fileMenu").hidden) {
+          toggleFileMenu(false);
+          $("btnFile").focus();
+        } else if (panelOpen()) {
+          togglePanel(false);
+        }
         return;
       }
+      if (document.querySelector("dialog[open]")) return;
       var mod = event.ctrlKey || event.metaKey;
       if (!mod) return;
       var key = event.key.toLowerCase();
@@ -689,17 +750,23 @@
     });
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden" && saveTimer) {
-        window.clearTimeout(saveTimer);
-        var ok = Store.setDocument({ title: documentTitle(), html: currentHtml(), updated: Date.now() });
-        saveResult(ok);
-      }
+      if (document.visibilityState === "hidden") flushSave();
     });
+    window.addEventListener("pagehide", flushSave);
 
     initInstall();
-    hideStartup();
+    syncThemeOptions();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  /* The start-up screen covers everything, so it must go even if setup fails. */
+  function boot() {
+    try {
+      init();
+    } finally {
+      hideStartup();
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

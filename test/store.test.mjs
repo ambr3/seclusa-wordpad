@@ -36,7 +36,7 @@ test("a document survives a write and read", () => {
 });
 
 test("corrupt JSON is dropped instead of throwing", () => {
-  const local = storage({ "swp.doc": "{not json" });
+  const local = storage({ "wordpad.doc": "{not json" });
   const store = load(local, WordModel);
   assert.equal(store.getDocument().html, "");
 });
@@ -77,5 +77,21 @@ test("clear all removes only this app's keys", () => {
   assert.equal(local.getItem("swp.doc"), null);
   assert.equal(local.getItem("swp.settings"), null);
   assert.equal(local.getItem("swp.theme"), null);
+  assert.equal(local.getItem("wordpad.doc"), null);
+  assert.equal(local.getItem("wordpad.settings"), null);
+  assert.equal(local.getItem("wordpad.theme"), null);
   assert.equal(local.getItem("somebody.elses.key"), "keep me");
+});
+
+test("old swp.* keys move to wordpad.* without touching sibling keys", () => {
+  const local = storage({
+    "swp.doc": JSON.stringify({ title: "Old", html: "<p>Old</p>", updated: 5 }),
+    "swp.theme": "dark",
+    "seclusa.settings": "{}"
+  });
+  const store = load(local, WordModel);
+  assert.equal(store.getDocument().title, "Old");
+  assert.equal(store.getTheme(), "dark");
+  assert.equal(local.getItem("swp.doc"), null);
+  assert.equal(local.getItem("seclusa.settings"), "{}");
 });

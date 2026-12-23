@@ -138,6 +138,7 @@
 
   function mdText(value) {
     return value
+      .replace(/([\\`*_[\]])/g, "\\$1")
       .replace(/&(?=#?\w+;)/g, "&amp;")
       .replace(/<(?=[A-Za-z\/!?])/g, "&lt;");
   }
@@ -235,6 +236,7 @@
       '<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
       '<meta name="referrer" content="no-referrer">\n' +
+      "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'\">\n" +
       "<title>" + safeTitle + "</title>\n" +
       "<style>\n" + EXPORT_CSS + "\n</style>\n" +
       "</head>\n<body>\n" + clean + "\n</body>\n</html>\n";

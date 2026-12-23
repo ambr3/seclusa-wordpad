@@ -6,17 +6,18 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0a0a0a">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
   <title>Offline — Seclusa WordPad</title>
+  <script src="static/js/theme-boot.js"></script>
   <link rel="stylesheet" href="static/css/app.css">
   <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
 </head>
 <body>
   <main class="workspace">
     <section class="panel offline-card">
-      <span class="brand-mark" aria-hidden="true">W</span>
+      <img class="brand-mark" src="static/icons/icon.svg" alt="" width="34" height="34">
       <h1 class="offline-title">You are offline</h1>
-      <p class="offline-hint">Seclusa WordPad needs one successful visit before it can open without a connection. Connect once, then come back — your document stays on this device.</p>
+      <p class="offline-hint">Seclusa WordPad could not load this page. If you have opened WordPad here before, try again; your document is still on this device.</p>
       <p class="offline-hint"><a href="./">Try again</a></p>
     </section>
   </main>

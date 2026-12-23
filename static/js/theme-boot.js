@@ -7,7 +7,7 @@
 
   var mode = "system";
   try {
-    var value = window.localStorage.getItem("swp.theme");
+    var value = window.localStorage.getItem("wordpad.theme") || window.localStorage.getItem("swp.theme");
     if (value === "light" || value === "dark") mode = value;
   } catch (err) {
     /* blocked storage: system mode is the safe default */

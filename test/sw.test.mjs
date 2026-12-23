@@ -33,7 +33,13 @@ test("requests outside this app's scope are never cached", () => {
 
 test("a successful navigation is not replaced by the offline page", () => {
   assert.doesNotMatch(source, /if \(request\.mode === "navigate"\) \{\s*return cachedShell/);
-  assert.match(source, /\.catch\(async \(\) => \{\s*if \(request\.mode === "navigate"\) return cachedShell/);
+  assert.match(source, /const offline = async \(\) => \{\s*if \(request\.mode === "navigate"\) return cachedShell/);
+  assert.match(source, /\(response\) => response,\s*\(error\) => \(error === TIMEOUT \? slow\(\) : offline\(\)\)/);
+});
+
+test("a stalled network falls back to the cache after a timeout", () => {
+  assert.match(source, /const NETWORK_TIMEOUT_MS = \d+;/);
+  assert.match(source, /return hit \|\| network\.catch\(offline\)/);
 });
 
 test("version is identical in the service worker, manifest and footer", () => {

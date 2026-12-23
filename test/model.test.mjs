@@ -26,7 +26,7 @@ test("scripts, event handlers and style attributes are removed", () => {
 
 test("legacy font tags become styled data attributes", () => {
   const clean = M.sanitize('<font color="#dc2626" face="Arial" size="4">Hi</font>');
-  assert.equal(clean, '<p><span data-fg="red" data-font="sans" data-size="4">Hi</span></p>');
+  assert.equal(clean, '<p><span data-fg="red" data-font="sans" data-size="5">Hi</span></p>');
 });
 
 test("unsafe links are unwrapped, safe links gain rel", () => {
@@ -116,4 +116,33 @@ test("empty formatting wrappers left by line-spanning edits are dropped", () => 
     M.sanitize('<p><span data-size="6"></span></p><p><span data-fg="blue">Hi</span></p>'),
     '<p><span data-fg="blue">Hi</span></p>'
   );
+});
+
+test("whitespace between blocks does not become blank paragraphs", () => {
+  assert.equal(M.sanitize("<p>a</p>\n\n<p>b</p>\n"), "<p>a</p><p>b</p>");
+});
+
+test("common typographic entities are decoded", () => {
+  assert.equal(M.sanitize("<p>Dave&rsquo;s &mdash; ok&hellip; &bogus;</p>"), "<p>Dave\u2019s \u2014 ok\u2026 &amp;bogus;</p>");
+});
+
+test("prototype names are not accepted as colours or fonts", () => {
+  assert.equal(M.sanitize('<p><span data-fg="constructor" data-font="toString">x</span></p>'), "<p>x</p>");
+});
+
+test("very deep nesting is flattened instead of recursing", () => {
+  const html = "<span>".repeat(5000) + "deep" + "</span>".repeat(5000);
+  assert.equal(M.sanitize(html), "<p>deep</p>");
+});
+
+test("sizes above 32 are kept", () => {
+  assert.equal(M.sanitize('<p><span data-size="14">Big</span></p>'), '<p><span data-size="14">Big</span></p>');
+  assert.equal(M.sanitize('<p><span data-size="15">Big</span></p>'), "<p>Big</p>");
+});
+
+test("a crafted file of unmatched tags parses quickly", () => {
+  const html = "<x>".repeat(100000) + "</y>".repeat(100000);
+  const t = Date.now();
+  M.sanitize(html);
+  assert.ok(Date.now() - t < 2000, "took " + (Date.now() - t) + "ms");
 });

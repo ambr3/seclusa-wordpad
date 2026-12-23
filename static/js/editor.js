@@ -21,6 +21,19 @@
   var blockTags = { p: 1, h1: 1, h2: 1, h3: 1, blockquote: 1, li: 1 };
   var blockNodes = { P: 1, DIV: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, BLOCKQUOTE: 1, PRE: 1, UL: 1, OL: 1, LI: 1 };
   var MAX_PASTE_CHARS = 200000;
+  /* Set when a \u200b caret marker may be in the document, so caret moves skip the scan. */
+  var markers = false;
+
+  function hasMarkers() {
+    if (markers && editor.textContent.indexOf("\u200b") < 0) markers = false;
+    return markers;
+  }
+
+  function limitPaste(text) {
+    if (text.length <= MAX_PASTE_CHARS) return text;
+    editor.dispatchEvent(new CustomEvent("wordpad:truncated", { bubbles: true }));
+    return text.slice(0, MAX_PASTE_CHARS);
+  }
 
   function clean(html) {
     return Model.sanitize(html).replace(/\u200b/g, "");
@@ -149,7 +162,7 @@
 
   /* Make the live editor show exactly what undo will later restore. */
   function canonicalize(html) {
-    if (composing || editor.innerHTML.indexOf("\u200b") >= 0 || sameMarkup(html)) return;
+    if (composing || hasMarkers() || sameMarkup(html)) return;
     var marks = saveCaret();
     editor.innerHTML = html;
     restoreCaret(marks);
@@ -191,33 +204,20 @@
     return null;
   }
 
-  function attrsMatch(element, attrs) {
-    for (var key in attrs) {
-      if (Object.prototype.hasOwnProperty.call(attrs, key)) {
-        var expected = String(attrs[key] || "");
-        if ((element.getAttribute(key) || "") !== expected) return false;
-      }
+  /* Put one text node inside a wrapper, reusing a lone same-tag parent instead of nesting. */
+  function wrapText(node, element, keys, want) {
+    var parent = node.parentNode;
+    if (parent !== editor && parent.tagName.toLowerCase() === element.tagName.toLowerCase() &&
+        parent.childNodes.length === 1) {
+      for (var i = 0; i < keys.length; i++) parent.setAttribute(keys[i], want[keys[i]]);
+      return;
     }
-    return true;
+    var box = element.cloneNode(false);
+    parent.insertBefore(box, node);
+    box.appendChild(node);
   }
 
-  function unwrap(element) {
-    var parent = element.parentNode;
-    if (!parent) return;
-    while (element.firstChild) parent.insertBefore(element.firstChild, element);
-    parent.removeChild(element);
-  }
-
-  function selectNodeContents(node) {
-    var sel = selection();
-    if (!sel || !node) return;
-    var range = document.createRange();
-    range.selectNodeContents(node);
-    sel.removeAllRanges();
-    sel.addRange(range);
-  }
-
-  function wrap(tag, attrs, toggle) {
+  function wrap(tag, attrs) {
     ensureSelection();
     var sel = selection();
     if (!sel || !sel.rangeCount || !inside(sel.anchorNode)) return;
@@ -227,49 +227,14 @@
     for (var key in attrs) {
       if (Object.prototype.hasOwnProperty.call(attrs, key) && attrs[key]) want[key] = String(attrs[key]);
     }
-    var found = toggle ? closest(sel.anchorNode, function (node) {
-      return node.tagName.toLowerCase() === tag && attrsMatch(node, want);
-    }) : null;
-
-    if (found) {
-      var inner = Array.prototype.slice.call(found.childNodes);
-      unwrap(found);
-      if (inner.length) {
-        var range = document.createRange();
-        range.setStartBefore(inner[0]);
-        range.setEndAfter(inner[inner.length - 1]);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
-      commit();
-      return;
-    }
-
+    var keys = Object.keys(want);
     var element = document.createElement(tag);
-    for (var attr in want) {
-      if (Object.prototype.hasOwnProperty.call(want, attr)) element.setAttribute(attr, want[attr]);
-    }
+    for (var k = 0; k < keys.length; k++) element.setAttribute(keys[k], want[keys[k]]);
 
     var range = sel.getRangeAt(0);
-    var keys = Object.keys(want);
-    var host = !range.collapsed && keys.length ? closest(range.commonAncestorContainer, function (node) {
-      if (node.tagName.toLowerCase() !== tag) return false;
-      for (var k = 0; k < keys.length; k++) if (!node.hasAttribute(keys[k])) return false;
-      return true;
-    }) : null;
-    if (host && range.toString() === host.textContent) {
-      /* The selection is the whole formatted run: change it in place instead of nesting. */
-      for (var h = 0; h < keys.length; h++) {
-        host.setAttribute(keys[h], want[keys[h]]);
-        var nested = host.querySelectorAll("[" + keys[h] + "]");
-        for (var q = 0; q < nested.length; q++) nested[q].removeAttribute(keys[h]);
-      }
-      selectNodeContents(host);
-      commit();
-      return;
-    }
     if (range.collapsed) {
       var marker = document.createTextNode("\u200b");
+      markers = true;
       element.appendChild(marker);
       range.insertNode(element);
       var caret = document.createRange();
@@ -278,17 +243,44 @@
       caret.collapse(true);
       sel.removeAllRanges();
       sel.addRange(caret);
-    } else {
-      var fragment = range.extractContents();
-      /* An inner wrapper would win over the new one, so the new value replaces it. */
-      for (var name in want) {
-        if (!Object.prototype.hasOwnProperty.call(want, name)) continue;
-        var stale = fragment.querySelectorAll("[" + name + "]");
-        for (var n = 0; n < stale.length; n++) stale[n].removeAttribute(name);
-      }
-      element.appendChild(fragment);
-      range.insertNode(element);
-      selectNodeContents(element);
+      commit();
+      return;
+    }
+
+    /*
+     * Wrap the selected text inside each line separately. Wrapping the whole
+     * range would put paragraphs inside a span inside a paragraph.
+     */
+    var sc = range.startContainer;
+    var so = range.startOffset;
+    var ec = range.endContainer;
+    var eo = range.endOffset;
+    if (ec.nodeType === 3 && eo < ec.length) ec.splitText(eo);
+    if (sc.nodeType === 3 && so > 0) {
+      var tail = sc.splitText(so);
+      if (ec === sc) ec = tail;
+      sc = tail;
+      so = 0;
+    }
+    var span = document.createRange();
+    span.setStart(sc, so);
+    span.setEnd(ec, ec.nodeType === 3 ? ec.length : eo);
+
+    var texts = [];
+    var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.length && node.data !== "\u200b" && span.intersectsNode(node)) texts.push(node);
+    }
+    for (var t = 0; t < texts.length; t++) wrapText(texts[t], element, keys, want);
+
+    if (texts.length) {
+      var last = texts[texts.length - 1];
+      var picked = document.createRange();
+      picked.setStart(texts[0], 0);
+      picked.setEnd(last, last.length);
+      sel.removeAllRanges();
+      sel.addRange(picked);
     }
     commit();
   }
@@ -308,22 +300,23 @@
     var align = value === "center" || value === "right" || value === "justify" ? value : "left";
     ensureSelection();
     var sel = selection();
-    if (!sel || !inside(sel.anchorNode)) return;
+    if (!sel || !sel.rangeCount || !inside(sel.anchorNode)) return;
 
-    var node = closest(sel.anchorNode, function (element) {
-      return !!blockTags[element.tagName.toLowerCase()];
-    });
-
-    if (!node) {
-      document.execCommand("formatBlock", false, "p");
-      node = closest(sel.anchorNode, function (element) {
-        return !!blockTags[element.tagName.toLowerCase()];
+    function blocksInSelection() {
+      var range = sel.getRangeAt(0);
+      return Array.prototype.filter.call(editor.querySelectorAll(Object.keys(blockTags).join(",")), function (block) {
+        return range.intersectsNode(block);
       });
     }
 
-    if (node) {
-      if (align === "left") node.removeAttribute("data-align");
-      else node.setAttribute("data-align", align);
+    var blocks = blocksInSelection();
+    if (!blocks.length) {
+      try { document.execCommand("formatBlock", false, "p"); } catch (err) { /* leave as is */ }
+      blocks = blocksInSelection();
+    }
+    for (var i = 0; i < blocks.length; i++) {
+      if (align === "left") blocks[i].removeAttribute("data-align");
+      else blocks[i].setAttribute("data-align", align);
     }
     commit();
   }
@@ -357,7 +350,7 @@
 
   /* Remove wrap() markers once real text has been typed next to them. */
   function dropMarkers() {
-    if (editor.textContent.indexOf("\u200b") < 0) return;
+    if (composing || !hasMarkers()) return;
     var sel = selection();
     var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
     var node;
@@ -373,6 +366,41 @@
         sel.removeAllRanges();
         sel.addRange(range);
       }
+    }
+  }
+
+  /* A marker the caret has left will never be typed into; remove it and its empty wrapper. */
+  function sweepMarkers(sel) {
+    if (composing || !hasMarkers()) return;
+    var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+    var stale = [];
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.data === "\u200b" && sel.anchorNode !== node && sel.anchorNode !== node.parentNode) stale.push(node);
+    }
+    for (var i = 0; i < stale.length; i++) {
+      var parent = stale[i].parentNode;
+      parent.removeChild(stale[i]);
+      if (parent !== editor && !parent.firstChild) parent.parentNode.removeChild(parent);
+    }
+  }
+
+  function insertPlain(text) {
+    var ok = false;
+    try {
+      ok = document.execCommand("insertText", false, text);
+    } catch (err) {
+      ok = false;
+    }
+    if (ok) return;
+    var sel = selection();
+    if (sel && sel.rangeCount) {
+      var range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(document.createTextNode(text));
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
     }
   }
 
@@ -408,10 +436,21 @@
       /* canonicalize() still turns other line wrappers into paragraphs */
     }
     editor.addEventListener("compositionstart", function () { composing = true; });
-    editor.addEventListener("compositionend", function () { composing = false; });
+    editor.addEventListener("compositionend", function () {
+      composing = false;
+      dropMarkers();
+    });
     document.addEventListener("selectionchange", function () {
       var sel = selection();
-      if (sel && sel.rangeCount && inside(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange();
+      if (!sel || !sel.rangeCount || !inside(sel.anchorNode)) return;
+      savedRange = sel.getRangeAt(0).cloneRange();
+      sweepMarkers(sel);
+    });
+    editor.addEventListener("beforeinput", function (event) {
+      if (event.inputType !== "historyUndo" && event.inputType !== "historyRedo") return;
+      event.preventDefault();
+      restore(event.inputType === "historyUndo" ? -1 : 1);
+      historyChanged();
     });
     editor.addEventListener("input", function () {
       dropMarkers();
@@ -427,26 +466,35 @@
     editor.addEventListener("paste", function (event) {
       if (!event.clipboardData) return;
       event.preventDefault();
-      var text = event.clipboardData.getData("text/plain").slice(0, MAX_PASTE_CHARS);
-      try {
-        document.execCommand("insertText", false, text);
-      } catch (err) {
-        var sel = selection();
-        if (sel && sel.rangeCount) {
-          var range = sel.getRangeAt(0);
-          range.deleteContents();
-          range.insertNode(document.createTextNode(text));
-          range.collapse(false);
-          sel.removeAllRanges();
-          sel.addRange(range);
-        }
-      }
+      insertPlain(limitPaste(event.clipboardData.getData("text/plain")));
       commit();
     });
 
-    window.clearTimeout(inputTimer);
-    inputTimer = null;
-    push();
+    /* Drops insert plain text like paste, and never move text by accident. */
+    editor.addEventListener("dragover", function (event) { event.preventDefault(); });
+    editor.addEventListener("drop", function (event) {
+      event.preventDefault();
+      var text = event.dataTransfer ? limitPaste(event.dataTransfer.getData("text/plain")) : "";
+      if (!text) return;
+      var point = null;
+      if (document.caretRangeFromPoint) {
+        point = document.caretRangeFromPoint(event.clientX, event.clientY);
+      } else if (document.caretPositionFromPoint) {
+        var pos = document.caretPositionFromPoint(event.clientX, event.clientY);
+        if (pos) {
+          point = document.createRange();
+          point.setStart(pos.offsetNode, pos.offset);
+        }
+      }
+      var sel = selection();
+      if (point && sel && inside(point.startContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(point);
+      }
+      insertPlain(text);
+      commit();
+    });
+
     return editor;
   }
 
